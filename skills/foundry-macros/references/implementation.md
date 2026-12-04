@@ -25,6 +25,9 @@ These are observations from Foundry 14 / dnd5e 6.0.3, not promises for future or
 - Use `roll.toAnchor(...)` for inspectable totals. Keep the actual Roll objects and serialized history. Ordinarily attach evaluated rolls to `ChatMessage.rolls`; for one updating card with a native damage tray, store only the current damage there and retain all other evaluated rolls in the history flag and roll anchors, as described in [ui-design.md](ui-design.md). The native tray sums its damage rolls, so do not include prior steps. The historical example adds `inline-dsn-hidden` to inline anchors to avoid duplicate inline Dice So Nice animations. That class alone does NOT implement the required wait-before-card lifecycle or suppress the main message's automatic animation; use [dice-lifecycle.md](dice-lifecycle.md). Do not roll the same dice again to display details.
 - Preserve chat privacy with `ChatMessage.applyMode(message)` before creation. Public roll animations can be shared; the example keeps non-public animations local to the roller.
 - Escape token/actor names and editable text inserted into markup. A name such as `<Goblin>` must render as text. Avoid user input embedded as executable code.
+- **Foundry 14 `rolls` array mutation:** `new ChatMessage({rolls})` and `ChatMessage.create(data)` can mutate the passed `rolls` array in place (replacing `Roll` instances with JSON strings). Always pass fresh shallow copies (`[...rolls]`) to `new ChatMessage`, `buildCardData`, fallback Apply messages, and rebuild clean data before retries.
+- **Never store `getRollData()` in document flags:** Midi-QOL injects `item.flags` (including the entire macro source when bound via Fantik Automations `Use macros instead`) and `CONFIG.DND5E` tables into `Item#getRollData()`. Persist only compact primitives/formula strings (< 2 KB) and re-hydrate fresh `getRollData()` on replay; see [performance-and-audit.md](performance-and-audit.md).
+- **Avoid redundant `ChatMessage.create` and blocking flag writes:** Run non-resource `setFlag` writes concurrently with `ChatMessage.create`, and do not emit a duplicate standalone `nativeDamage` Apply card when Fantik Automations `buildCardData` already renders the live native `<damage-application>` tray for recorded targets.
 
 ## Card design and SVG in chat
 
@@ -33,6 +36,7 @@ These are observations from Foundry 14 / dnd5e 6.0.3, not promises for future or
 - Foundry 14's chat `content` is an `HTMLField` processed server-side by `cleanHTML`. Its allowed tags exclude inline `<svg>`, but include `<img>` and `data:` sources. The example embeds drawings as `src="data:image/svg+xml,${encodeURIComponent(svg)}"`; no file upload or separate asset installation is needed.
 - This was tested against the installed `dist/database/validators.mjs` sanitizer and rendered in a browser. Recheck for another version or different media policy. Do not promise universal support or disable sanitization. Local SVG files referenced through allowed image paths are another option when the user wants separately managed assets.
 - Reserve dimensions for the spell artwork and keep decoration outside interactive roll anchors. Ears, whiskers, and paws apply only to the historical cat-themed example. Preserve the content's readability even when a decorative image fails.
+- **Keep embedded artwork and SVG overlays within server budgets:** Size embedded raster images to actual chat width (**250–270 px**, WebP ~8–15 KB binary) and keep them self-contained in the macro (do not add ad-hoc image files to `fantik-automations`). Never embed raster base64 inside `<svg>` wrapped in `encodeURIComponent()` or duplicate it per action — layer a separate `<img src="data:image/webp;base64,...">` beneath a lightweight transparent vector SVG overlay (`data:image/svg+xml;base64,${btoa(svg)}` with `<defs>`/`<use>` reuse). Keep `requestAnimationFrame` target-picker overlays diff-guarded (`if (html !== lastHtml)`). See [performance-and-audit.md](performance-and-audit.md).
 
 ## Animation
 
@@ -44,6 +48,8 @@ These are observations from Foundry 14 / dnd5e 6.0.3, not promises for future or
 - Running Midi-QOL/Chris's Premades activities is a separate integration mode. The example does not trigger their workflows. Avoid accidentally applying damage twice or running their per-beam animations alongside a custom volley.
 
 For sequential effects, inspect the installed Sequencer lifecycle: a persistent effect's `play()` can stay pending until the effect ends. Await its verified creation signal when the next action must become available; do not wait for the infinite loop to finish. Use cast-specific names and end only those effects in cleanup. Match projectile and waiting-loop tint to the selected damage type; a neutral JB2A asset plus Sequencer `tint()` preserves the effect's motion while changing color. Verify database keys and active modules.
+
+For high-volume volleys (10–50+ projectiles), avoid spawning 25+ simultaneous JB2A `<video>` effects — video decoding saturates GPU/FPS and aborts animations mid-flight. Prefer lightweight Sequencer vector `.shape()` + PIXI filters (natively broadcast to all players via Sequencer's `PLAY_EFFECT` socket) with sparse JB2A accents, paced in bounded waves synced to dice duration.
 
 ## Meaningful checks
 

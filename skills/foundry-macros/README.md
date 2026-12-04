@@ -13,6 +13,7 @@
 - [SKILL.md — основні інструкції](SKILL.md)
 - [Chromatic Orb v3.1 — приклад](assets/chromatic-orb.js)
 - [API Fantik’s Automations](references/fantik-automations.md)
+- [Продуктивність і аудит макроса](references/performance-and-audit.md)
 - [Які приклади використовувати](references/examples.md)
 - [ZIP усієї навички](https://github.com/funteaqueue/funtomations/raw/refs/heads/main/skills/foundry-macros-community.zip)
 

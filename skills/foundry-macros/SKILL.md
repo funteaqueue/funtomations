@@ -19,6 +19,7 @@ Direct source links for web readers:
 - [Chromatic Orb v3.1 source](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/assets/chromatic-orb.js)
 - [Implementation details](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/references/implementation.md)
 - [Dice So Nice lifecycle](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/references/dice-lifecycle.md)
+- [Performance and subagent audit](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/references/performance-and-audit.md)
 
 ## Module and examples
 
@@ -89,6 +90,7 @@ Prefer the existing standard Apply picker over new custom damage/healing buttons
 
 - For the current visual reference, read [references/ui-design.md](references/ui-design.md) and adapt the relevant functions in [assets/chromatic-orb.js](assets/chromatic-orb.js). The snapshot is an example, not a generic rules engine; copy it into the task workspace before edits.
 - For targeting, re-entry, dice rendering, or animation, read [references/implementation.md](references/implementation.md).
+- For server/network budgets, Midi-QOL flag pitfalls, embedded artwork compression, client FPS hygiene, and the required pre-delivery audit, read [references/performance-and-audit.md](references/performance-and-audit.md).
 - For the historical reusable example and its limits, read [references/eldritch-example.md](references/eldritch-example.md). Adapt [assets/eldritch-blast.js](assets/eldritch-blast.js) into the task workspace; do not edit the skill's canonical copy for an ordinary new macro. It predates the current caster-resolution and explicit Dice So Nice completion requirements: update those parts before reusing it as a new macro.
 - Keep spell-specific rules separate from shared UI. Do not copy Eldritch Blast's beam count, damage, critical treatment, or dependencies into an unrelated spell without checking its mechanics.
 
@@ -101,5 +103,7 @@ Verify behavior that changed: selected-token priority, assigned-character fallba
 For resource-dependent macros, verify that selected consumption deducts exactly once, unchecked consumption casts without mutation, and zero slots or missing bindings still allow the selected level and a cast/chat card. Verify that a deduction failure offers continuation without spending, pre-commit cancellation spends nothing, and native consumption is not duplicated. Cover linked resources and casting-level choices when applicable. Missing actors, tokens, scenes, and optional modules must have a manual/chat fallback instead of a prerequisite error.
 
 For target pickers, verify that **«Без цілі»** completes without a target, including after partial selection or a pending target-state lookup, produces no unintended creature effects or target-bound controls, and respects the consumption checkbox without duplicate spending.
+
+**Run a subagent performance & resource audit before final delivery.** After completing and functionally testing any new or substantially modified macro, launch a dedicated read-only audit subagent (following the checklist, numeric budgets, and prompt template in [references/performance-and-audit.md](references/performance-and-audit.md)) to inspect the finished macro for server load, database/flag bloat (`getRollData()` / Midi-QOL `item.flags` leaks), `ChatMessage.content` size, embedded media compression, duplicate chat writes, Dice So Nice wait stalls/deadlocks, Foundry 14 `rolls` array mutation, and client CPU/GPU/VFX overhead. Fix every **FAIL** item and re-verify before delivering the macro to the user.
 
 The historical Eldritch example's regression harness is available as `node <skill-dir>/scripts/test_eldritch_example.cjs`; use it when adapting relevant logic, not as proof for unrelated mechanics. Missing animation assets should not lose the roll results. Verify the final JavaScript after the last code change.
