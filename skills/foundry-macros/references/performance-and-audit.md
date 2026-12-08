@@ -43,6 +43,12 @@ Real-world Foundry VTT 14 / dnd5e 6.x worlds often run with **Midi-QOL**, **Dice
 - `fantik-automations` wraps `Item.prototype.use` in `ready` (after Midi-QOL's `setup` patch), so clicking the item or macro slot goes straight to the macro and bypasses Midi-QOL's workflow.
 - Clicking a specific Activity directly (`activity.use()`) executes `MidiActivityMixin.use()` checks (`preTargetingChecks`, `setupTargets`, `preChatChecks`) **before** `dnd5e.preUseActivity` fires. Once the macro is running, its direct `D20Roll`/`DamageRoll`/`ChatMessage.create` flow is not cancelled by Midi-QOL.
 
+### 8. Never use Sequencer `.temporary()` on non-Crosshair public effects (freezes other clients' canvas!)
+- **What went wrong:** Calling `.persist(true).temporary()` on a public Sequencer effect (e.g., `.atLocation({x:0,y:0}).temporary()` or `.attachTo(token).temporary()`) causes **every other client (`!effect.owner` — GM and other players)** to look up `this.data.source` inside `SequencerEffectManager.getPositionForUUID(this.data.source)` (`TemporaryPositionsContainer`). For plain `{x, y}` objects, JSON deserialization creates a new object reference so `Map.get()` is always `undefined`; for tokens, `PLAY_EFFECT` can arrive before `UPDATE_EFFECT_POSITION`. This throws an uncaught `TypeError: Cannot read properties of undefined (reading 'position')` inside `canvas.app.ticker` every frame — freezing canvas panning/rendering for all non-owner clients while the caster sees nothing wrong.
+- **Rules:**
+  - **Never** call `.temporary()` on ordinary Sequencer effects (`.atLocation({x,y})` or `.attachTo(token)`). It is strictly for Sequencer Crosshairs / client-only temporary source objects.
+  - For temporary previews or hold loops that should not write to `Scene`/`Token` database flags and must self-clean on disconnect, use a bounded `.duration(120000)` + `.name(name)` (without `.persist()` or `.temporary()`) and stop early via `Sequencer.EffectManager.endEffects({name, sceneId})`.
+
 ---
 
 ## Resource budgets (PASS / WARN / FAIL thresholds)

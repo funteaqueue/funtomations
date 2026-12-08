@@ -1,5 +1,5 @@
-// Chromatic Orb v3.4 · Foundry 14 / dnd5e 6.x
-// 90 ft (27 m) initial cast, 30 ft (9 m) leap on d8 doubles; Fantik API 4 native Apply; concurrent DSN; event-driven overlay.
+// Chromatic Orb v3.5 · Foundry 14 / dnd5e 6.x
+// 90 ft (27 m) initial cast, 30 ft (9 m) leap on d8 doubles; Fantik API 4 native Apply; concurrent DSN; event-driven overlay; safe non-.temporary() Sequencer VFX.
 const ORB_LOCK = Symbol.for('fantik.chromaticOrb.chain');
 if (globalThis[ORB_LOCK]) {
   ui.notifications.warn('Chromatic Orb уже відкрито. Заверши поточний ланцюжок.');
@@ -717,10 +717,10 @@ function orbCreateVisual() {
     const c=colors[orbState.type];
     const key=available(['jb2a.energy_strands.overlay.grey.01',`jb2a.energy_strands.overlay.${c}.01`]);
     if(!key)return;
-    // Fire-and-forget persistent effect (never block on createSequencerEffect or infinite play() lifetime!).
+    // Use finite duration (no .persist()/.temporary()): avoids DB writes and Sequencer 4.2.3 .temporary() non-owner ticker crash!
     try {
       Promise.resolve(new Sequence().effect().file(key).tint(orbTypes[orbState.type].vfx).attachTo(token).scaleToObject(1.4).opacity(.8)
-        .persist(true,{persistTokenPrototype:false}).temporary().name(name).fadeIn(200).fadeOut(250)
+        .duration(120000).name(name).fadeIn(200).fadeOut(250)
         .play({local:!publicCast})).catch(error=>console.warn('Chromatic Orb | Loop unavailable',error));
     } catch(error){console.warn('Chromatic Orb | Loop unavailable',error);}
   }
@@ -810,8 +810,9 @@ function orbCreateSharedRoute(name,publicCast,onChange) {
     await stop();
     if(dead||version!==revision||!available()||!orbSceneReady()||points.length<2)return;
     const sequence=new Sequence();
+    // Never use .temporary() here: on non-owner clients Sequencer looks up {x:0,y:0} in TemporaryPositionsContainer -> undefined -> freezes PIXI ticker!
     const effect=sequence.effect().atLocation({x:0,y:0}).aboveLighting()
-      .persist(true,{persistTokenPrototype:false}).temporary().name(name);
+      .duration(120000).name(name);
     let segments=0;
     for(let i=1;i<points.length;i++){
       const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
