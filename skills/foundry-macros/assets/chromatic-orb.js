@@ -1,5 +1,5 @@
-// Chromatic Orb v3.1 · спільна лінія черги цілей, покрокові кидки, одна картка.
-// Foundry 14 / dnd5e 6. Native damage tray uses existing Fantik API 4; no module update needed.
+// Chromatic Orb v3.4 · Foundry 14 / dnd5e 6.x
+// 90 ft (27 m) initial cast, 30 ft (9 m) leap on d8 doubles; Fantik API 4 native Apply; concurrent DSN; event-driven overlay.
 const ORB_LOCK = Symbol.for('fantik.chromaticOrb.chain');
 if (globalThis[ORB_LOCK]) {
   ui.notifications.warn('Chromatic Orb уже відкрито. Заверши поточний ланцюжок.');
@@ -8,7 +8,15 @@ if (globalThis[ORB_LOCK]) {
 const orbRun = {stop:false};
 globalThis[ORB_LOCK] = orbRun;
 const orbEsc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ORB_SPHERE_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 104\"><defs><radialGradient id=\"g\"><stop stop-color=\"#a7baff\" stop-opacity=\".36\"/><stop offset=\"1\" stop-color=\"#b4a0ff\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"h\" cx=\".3\" cy=\".2\"><stop stop-color=\"#fff\" stop-opacity=\".5\"/><stop offset=\".7\" stop-color=\"#fff\" stop-opacity=\"0\"/></radialGradient></defs><ellipse cx=\"170\" cy=\"51\" rx=\"83\" ry=\"51\" fill=\"url(#g)\"/><polygon points=\"191.73,85.99 207.11,72.72 188.71,88.16\" fill=\"#12564f\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"207.11,72.72 211.33,48.99 211.40,52.97\" fill=\"#2b166b\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"132.89,29.28 128.60,49.03 128.67,53.01\" fill=\"#27be6e\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"148.27,16.01 151.29,13.84 132.89,29.28\" fill=\"#2b48d2\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"211.40,52.97 211.33,48.99 207.11,30.34\" fill=\"#6e1b83\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"148.27,16.01 170.00,8.62 151.29,13.84\" fill=\"#7a2fd4\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"170.00,93.38 163.17,89.40 148.27,88.11\" fill=\"#417317\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"140.24,75.98 132.89,71.66 148.27,88.11\" fill=\"#62921e\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"188.71,88.16 163.17,89.40 170.00,93.38\" fill=\"#1d7117\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"128.67,53.01 132.89,71.66 140.24,75.98\" fill=\"#51b024\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"191.73,13.89 188.71,19.59 207.11,30.34\" fill=\"#bf2795\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"170.00,8.62 188.71,19.59 191.73,13.89\" fill=\"#d22bb1\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"207.11,72.72 200.28,68.75 188.71,88.16\" fill=\"#19677b\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"207.11,72.72 211.40,52.97 200.28,68.75\" fill=\"#1b2784\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"148.27,88.11 163.17,89.40 140.24,75.98\" fill=\"#5e981f\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"132.89,29.28 128.67,53.01 140.24,33.60\" fill=\"#38d6b5\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"148.27,16.01 132.89,29.28 140.24,33.60\" fill=\"#4494d9\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"207.11,30.34 200.28,42.55 211.40,52.97\" fill=\"#8d23ac\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"148.27,16.01 163.17,20.83 170.00,8.62\" fill=\"#904bda\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"188.71,19.59 200.28,42.55 207.11,30.34\" fill=\"#c829c9\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"163.17,20.83 188.71,19.59 170.00,8.62\" fill=\"#c148da\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"188.71,88.16 180.11,79.23 163.17,89.40\" fill=\"#1f9539\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"141.09,56.39 128.67,53.01 140.24,75.98\" fill=\"#33d42d\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"200.28,68.75 211.40,52.97 200.28,42.55\" fill=\"#4023ad\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"188.71,88.16 200.28,68.75 180.11,79.23\" fill=\"#209a88\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"148.27,16.01 140.24,33.60 163.17,20.83\" fill=\"#586add\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"140.24,33.60 128.67,53.01 141.09,56.39\" fill=\"#45d991\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"163.17,89.40 158.95,70.76 140.24,75.98\" fill=\"#42bc26\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"163.17,89.40 180.11,79.23 158.95,70.76\" fill=\"#26ba3e\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"140.24,75.98 158.95,70.76 141.09,56.39\" fill=\"#32d537\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"188.71,19.59 180.11,34.67 200.28,42.55\" fill=\"#a641d8\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"163.17,20.83 180.11,34.67 188.71,19.59\" fill=\"#a555dc\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"200.28,68.75 200.28,42.55 181.88,57.99\" fill=\"#2a41cb\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"180.11,79.23 200.28,68.75 181.88,57.99\" fill=\"#28a6c2\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"140.24,33.60 158.95,44.57 163.17,20.83\" fill=\"#6294df\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"140.24,33.60 141.09,56.39 158.95,44.57\" fill=\"#5addd3\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"181.88,57.99 158.95,70.76 180.11,79.23\" fill=\"#2ed4ab\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"181.88,57.99 200.28,42.55 180.11,34.67\" fill=\"#5242d8\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"158.95,44.57 141.09,56.39 158.95,70.76\" fill=\"#4edba5\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"163.17,20.83 158.95,44.57 180.11,34.67\" fill=\"#6265df\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"158.95,44.57 158.95,70.76 181.88,57.99\" fill=\"#4bdad9\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><polygon points=\"180.11,34.67 158.95,44.57 181.88,57.99\" fill=\"#5682dc\" stroke=\"#e5f5ff\" stroke-opacity=\".22\" stroke-width=\".55\"/><circle cx=\"170\" cy=\"51\" r=\"42\" fill=\"url(#h)\"/><g fill=\"#c5d4ff\"><circle cx=\"99\" cy=\"60\" r=\"1.2\"/><circle cx=\"235\" cy=\"35\" r=\"1.5\"/><circle cx=\"220\" cy=\"77\" r=\".8\"/></g></svg>";
+const orbSvgUri = svg => typeof btoa === 'function' ? `data:image/svg+xml;base64,${btoa(svg)}` : `data:image/svg+xml,${encodeURIComponent(svg)}`;
+const orbWithTimeout = (promise, ms) => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => resolve('timeout'), ms);
+  Promise.resolve(promise).then(v => { clearTimeout(timer); resolve(v); }, e => { clearTimeout(timer); reject(e); });
+});
+// Shared stroke lifted onto <g> (~47% smaller than repeating stroke attrs on all 42 polygons).
+const ORB_ART_URI = orbSvgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 104"><defs><radialGradient id="g"><stop stop-color="#a7baff" stop-opacity=".36"/><stop offset="1" stop-color="#b4a0ff" stop-opacity="0"/></radialGradient><radialGradient id="h" cx=".3" cy=".2"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="170" cy="51" rx="83" ry="51" fill="url(#g)"/><g stroke="#e5f5ff" stroke-opacity=".22" stroke-width=".55"><polygon points="191.7,86 207.1,72.7 188.7,88.2" fill="#12564f"/><polygon points="207.1,72.7 211.3,49 211.4,53" fill="#2b166b"/><polygon points="132.9,29.3 128.6,49 128.7,53" fill="#27be6e"/><polygon points="148.3,16 151.3,13.8 132.9,29.3" fill="#2b48d2"/><polygon points="211.4,53 211.3,49 207.1,30.3" fill="#6e1b83"/><polygon points="148.3,16 170,8.6 151.3,13.8" fill="#7a2fd4"/><polygon points="170,93.4 163.2,89.4 148.3,88.1" fill="#417317"/><polygon points="140.2,76 132.9,71.7 148.3,88.1" fill="#62921e"/><polygon points="188.7,88.2 163.2,89.4 170,93.4" fill="#1d7117"/><polygon points="128.7,53 132.9,71.7 140.2,76" fill="#51b024"/><polygon points="191.7,13.9 188.7,19.6 207.1,30.3" fill="#bf2795"/><polygon points="170,8.6 188.7,19.6 191.7,13.9" fill="#d22bb1"/><polygon points="207.1,72.7 200.3,68.8 188.7,88.2" fill="#19677b"/><polygon points="207.1,72.7 211.4,53 200.3,68.8" fill="#1b2784"/><polygon points="148.3,88.1 163.2,89.4 140.2,76" fill="#5e981f"/><polygon points="132.9,29.3 128.7,53 140.2,33.6" fill="#38d6b5"/><polygon points="148.3,16 132.9,29.3 140.2,33.6" fill="#4494d9"/><polygon points="207.1,30.3 200.3,42.6 211.4,53" fill="#8d23ac"/><polygon points="148.3,16 163.2,20.8 170,8.6" fill="#904bda"/><polygon points="188.7,19.6 200.3,42.6 207.1,30.3" fill="#c829c9"/><polygon points="163.2,20.8 188.7,19.6 170,8.6" fill="#c148da"/><polygon points="188.7,88.2 180.1,79.2 163.2,89.4" fill="#1f9539"/><polygon points="141.1,56.4 128.7,53 140.2,76" fill="#33d42d"/><polygon points="200.3,68.8 211.4,53 200.3,42.6" fill="#4023ad"/><polygon points="188.7,88.2 200.3,68.8 180.1,79.2" fill="#209a88"/><polygon points="148.3,16 140.2,33.6 163.2,20.8" fill="#586add"/><polygon points="140.2,33.6 128.7,53 141.1,56.4" fill="#45d991"/><polygon points="163.2,89.4 159,70.8 140.2,76" fill="#42bc26"/><polygon points="163.2,89.4 180.1,79.2 159,70.8" fill="#26ba3e"/><polygon points="140.2,76 159,70.8 141.1,56.4" fill="#32d537"/><polygon points="188.7,19.6 180.1,34.7 200.3,42.6" fill="#a641d8"/><polygon points="163.2,20.8 180.1,34.7 188.7,19.6" fill="#a555dc"/><polygon points="200.3,68.8 200.3,42.6 181.9,58" fill="#2a41cb"/><polygon points="180.1,79.2 200.3,68.8 181.9,58" fill="#28a6c2"/><polygon points="140.2,33.6 159,44.6 163.2,20.8" fill="#6294df"/><polygon points="140.2,33.6 141.1,56.4 159,44.6" fill="#5addd3"/><polygon points="181.9,58 159,70.8 180.1,79.2" fill="#2ed4ab"/><polygon points="181.9,58 200.3,42.6 180.1,34.7" fill="#5242d8"/><polygon points="159,44.6 141.1,56.4 159,70.8" fill="#4edba5"/><polygon points="163.2,20.8 159,44.6 180.1,34.7" fill="#6265df"/><polygon points="159,44.6 159,70.8 181.9,58" fill="#4bdad9"/><polygon points="180.1,34.7 159,44.6 181.9,58" fill="#5682dc"/></g><circle cx="170" cy="51" r="42" fill="url(#h)"/><g fill="#c5d4ff"><circle cx="99" cy="60" r="1.2"/><circle cx="235" cy="35" r="1.5"/><circle cx="220" cy="77" r=".8"/></g></svg>');
+const ORB_DIE_20_URI = orbSvgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 1l10 6v11l-10 5-10-5V7zm0 0L6 9h12zM2 7l4 2-4 9m20-11l-4 2 4 9M6 9l6 10 6-10M2 18l10 1 10-1m-10 0v4" fill="none" stroke="#d8d4ce" stroke-width="1.1"/></svg>');
+const ORB_DIE_8_URI = orbSvgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 1l10 11-10 11L2 12zm0 0L9 12l3 11M2 12h20" fill="none" stroke="#d8d4ce" stroke-width="1.1"/></svg>');
 const orbTypes = {
   acid:{label:'Кислота',color:'#b9ed72',vfx:'#c4ff42'}, cold:{label:'Холод',color:'#8bdcff',vfx:'#76d5ff'},
   fire:{label:'Вогонь',color:'#ffae77',vfx:'#ff8c35'}, lightning:{label:'Блискавка',color:'#b6a3ff',vfx:'#b292ff'},
@@ -30,12 +38,13 @@ try {
   const slots = orbCaster?.system.spells ?? {};
   orbState = {
     phase:'plan', level:1, slotKey:'spell1', type:orbRememberedType(), mode:'normal',
-    ability:sources[0]?.value ?? '', sources,
+    ability:sources[0]?.value ?? '', sources, attackAvailable:false,
     manualBonus:'', consume:false, resources:'none', index:0, rows:[], used:new Set(),
-    origin:orbCasterToken, hover:null, flight:null, overrideRange:false, effects:true,
+    origin:orbCasterToken, hover:null, hoverStatus:null, flight:null, overrideRange:false, effects:true,
     castId:foundry.utils.randomID(), privacy:orbPrivacy(), last:null, committed:false,
-    queue:[],message:null,cardId:foundry.utils.randomID()
+    queue:[], message:null, cardId:foundry.utils.randomID()
   };
+  orbState.attackAvailable = !!orbAttackData();
   orbState.consume = !!(orbCaster?.isOwner && (orbActivity || Number(slots.spell1?.value) > 0));
   if (orbActivity && !orbCanPay()) orbState.consume = false;
   orbUI = orbCreateUI();
@@ -50,22 +59,23 @@ try {
   while (!orbRun.stop) {
     let choice = await orbUI.wait();
     if (!choice || choice.action === 'end') break;
-    if (choice.action === 'undo') { orbState.queue.pop(); orbState.hover=null; orbRefresh(); continue; }
+    if (choice.action === 'undo') { orbState.queue.pop(); orbState.hover=null; orbState.hoverStatus=null; orbRefresh(); continue; }
     if (choice.action === 'add') {
       if (!orbTargetStatus(choice.target).allowed) continue;
-      orbState.queue.push({target:choice.target,mode:orbState.mode});orbState.hover=null;orbRefresh();
-      if (orbState.queue.length<orbState.level+1) continue;
-      choice={action:'start'};
+      orbState.queue.push({target:choice.target,mode:orbState.mode}); orbState.hover=null; orbState.hoverStatus=null; orbRefresh();
+      if (orbState.queue.length < orbState.level + 1) continue;
+      choice = {action:'start'};
     }
     if (choice.action === 'start' || choice.action === 'leap') {
-      const next=orbState.queue[orbState.index];
-      if (!next) { orbUI.hint('Чергу завершено.');continue; }
-      const live=orbSceneReady() && canvas.tokens.get(next.target.id);
-      if (!live?.actor || !live.isVisible) {orbUI.hint('Наступна ціль недоступна. Заверши ланцюжок або використай «Без цілі».');continue;}
-      orbState.mode=next.mode;
-      choice={action:'cast',target:live};
+      const next = orbState.queue[orbState.index];
+      if (!next) { orbUI.hint('Чергу завершено.'); continue; }
+      const live = orbSceneReady() && canvas.tokens.get(next.target.id);
+      if (!live?.actor || !live.isVisible) { orbUI.hint('Наступна ціль недоступна. Заверши ланцюжок або використай «Без цілі».'); continue; }
+      orbState.mode = next.mode;
+      choice = {action:'cast', target:live};
     }
     if (choice.action !== 'cast') continue;
+    if (choice.cardOnly && orbState.committed) continue;
     let target = choice.target ?? null;
     if (target && !orbTargetStatus(target,{committing:true}).allowed) { orbUI.hint('Ціль змінила відстань. Доступний перемикач «Ігнорувати відстань».'); continue; }
     const attackData = orbAttackData();
@@ -73,83 +83,101 @@ try {
       orbUI.hint('Вкажи джерело заклять або ручний бонус у ⚙.');
       continue;
     }
-    orbState.phase='rolling'; orbRefresh();
+    orbState.phase = 'rolling'; orbRefresh();
     if (!orbState.committed) {
       if (!await orbConsume()) break;
-      orbState.committed=true;
+      orbState.committed = true;
     }
     // A scene change during consumption must not discard a paid cast.
-    if (orbRun.stop || !orbSceneReady()) target=null;
-    if (!target) { orbState.queue.length=orbState.index;orbState.hover=null; orbState.origin=null; await orbVisual?.clear(); }
+    if (orbRun.stop || !orbSceneReady()) target = null;
+    if (!target) { orbState.queue.length = orbState.index; orbState.hover = null; orbState.hoverStatus = null; orbState.origin = null; await orbVisual?.clear(); }
     if (target) {
       orbState.used.add(orbIdentity(target));
       orbSetTargets([target.id]);
       await orbVisual?.fly(orbState.origin, target);
-      orbState.origin=target;
-      orbState.hover=null;
+      orbState.origin = target;
+      orbState.hover = null; orbState.hoverStatus = null;
     }
     orbState.index++;
     if (choice.cardOnly) {
-      await orbPublish({target:null,cardOnly:true});
+      await orbPublish({target:null, cardOnly:true});
       break;
     }
     // Every evaluated die is retained; damage remains a separate typed Roll.
-    let attack = await orbEvaluateAttack(attackData);
-    attack = await orbResolveDice(attack, 'Атака');
-    orbRecoveryRolls.push(attack);
-    const natural = orbNatural(attack);
-    const critical = attack.isCritical ?? (natural >= attackData.critical);
     const Damage = CONFIG.Dice?.DamageRoll ?? Roll;
-    const damageOptions = {type:orbState.type,properties:['mgc'],isCritical:critical,
+    const evalDamage = crit => new Damage(`${(orbState.level+2)*(Damage===Roll && crit?2:1)}d8`, {}, {
+      type:orbState.type, properties:['mgc'], isCritical:crit,
       critical:{multiplyNumeric:orbSetting('dnd5e','criticalDamageModifiers',false),
         powerfulCritical:orbSetting('dnd5e','criticalDamageMaxDice',false),
-        bonusDamage:orbActivity?.damage?.critical?.bonus ?? ''}};
-    let damage = await new Damage(`${(orbState.level+2)*(Damage===Roll && critical?2:1)}d8`, {}, damageOptions).evaluate();
-    damage = await orbResolveDice(damage, 'Шкода');
-    orbRecoveryRolls.push(damage);
+        bonusDamage:orbActivity?.damage?.critical?.bonus ?? ''}
+    }).evaluate();
+    let attack = await orbEvaluateAttack(attackData);
+    orbRecoveryRolls.push(attack);
+    let natural, critical, damage;
+    if (orbIsInteractiveDSN(attack)) {
+      // Interactive throws can alter the d20 face, so resolve attack before building critical damage.
+      [attack] = await orbResolveDiceBatch([attack], ['Атака']);
+      orbRecoveryRolls[orbRecoveryRolls.length - 1] = attack;
+      natural = orbNatural(attack);
+      critical = attack.isCritical ?? (natural >= attackData.critical);
+      damage = await evalDamage(critical);
+      orbRecoveryRolls.push(damage);
+      [damage] = await orbResolveDiceBatch([damage], ['Шкода']);
+      orbRecoveryRolls[orbRecoveryRolls.length - 1] = damage;
+    } else {
+      natural = orbNatural(attack);
+      critical = attack.isCritical ?? (natural >= attackData.critical);
+      damage = await evalDamage(critical);
+      orbRecoveryRolls.push(damage);
+      [attack, damage] = await orbResolveDiceBatch([attack, damage], ['Атака', 'Шкода']);
+    }
     const values = damage.dice.filter(d => d.faces === 8).flatMap(d => d.results)
       .filter(orbRetained).map(r => r.result);
     const doubles = [...new Set(values.filter((v,i) => values.indexOf(v) !== i))];
-    const row = {id:foundry.utils.randomID(),target,attack,damage,natural,critical,doubles};
+    const row = {id:foundry.utils.randomID(), target, attack, damage, natural, critical, doubles};
     await orbPublish(row);
-    orbRecoveryRolls.length=0;
-    orbState.rows.push(row); orbState.last=row; orbState.origin=target;
-    // No hidden results in the local HUD, including duplicate/critical indicators.
-    if (!target || orbRun.stop || !orbSceneReady() || orbState.index>=orbState.queue.length
-      || (orbMaySee() && (!doubles.length || natural===1))) break;
-    orbState.mode=orbState.queue[orbState.index]?.mode ?? orbState.mode;
-    orbState.phase='decision'; orbRefresh();
+    orbRecoveryRolls.length = 0;
+    orbState.rows.push(row); orbState.last = row; orbState.origin = target;
+    // A missing double is advisory: allow a manual leap after a damage reroll.
+    // Keep the existing natural-1 stop and do not reveal hidden roll results.
+    if (!target || orbRun.stop || !orbSceneReady() || orbState.index >= orbState.queue.length
+      || (orbMaySee() && natural === 1)) break;
+    orbState.mode = orbState.queue[orbState.index]?.mode ?? orbState.mode;
+    orbState.phase = 'decision'; orbRefresh();
   }
 } catch (error) {
   console.error('Chromatic Orb', error);
   ui.notifications.error(`Chromatic Orb: ${error.message ?? error}`);
   if (orbRecoveryRolls.length && !error.orbDeliveryCancelled) {
-    // Preserve completed rolls even when a later animation, roll or publication fails.
-    try { await orbSend({speaker:orbSpeaker(),rolls:orbRecoveryRolls,...orbState.privacy,
-      content:'<p>Chromatic Orb · збережені кидки</p>',flags:{'dice-so-nice':{skip:true}}}); }
-    catch (saveError) { console.error('Chromatic Orb | Unpublished rolls',orbRecoveryRolls,saveError); }
+    try { await orbSend(() => ({speaker:orbSpeaker(), rolls:[...orbRecoveryRolls], ...orbState.privacy,
+      content:'<p>Chromatic Orb · збережені кидки</p>', flags:{'dice-so-nice':{skip:true}}})); }
+    catch (saveError) { console.error('Chromatic Orb | Unpublished rolls', orbRecoveryRolls, saveError); }
   }
 } finally {
-  try { orbUI?.destroy(); } catch (error) { console.warn(error); }
-  try { await orbVisual?.destroy(); } catch (error) { console.warn(error); }
-  try { if (orbTeardown != null) Hooks.off('canvasTearDown',orbTeardown); } catch {}
-  try { if (orbSceneReady()) orbSetTargets(orbOldTargets.filter(id=>canvas.tokens.get(id))); } catch {}
-  await orbPreferenceSave;
-  if (globalThis[ORB_LOCK] === orbRun) delete globalThis[ORB_LOCK];
+  // Always release ORB_LOCK independently of async cleanup so a stalled VFX or flag write can never lock the macro.
+  try {
+    try { orbUI?.destroy(); } catch (error) { console.warn(error); }
+    try { await orbWithTimeout(orbVisual?.destroy(), 1200); } catch (error) { console.warn(error); }
+    try { if (orbTeardown != null) Hooks.off('canvasTearDown', orbTeardown); } catch {}
+    try { if (orbSceneReady()) orbSetTargets(orbOldTargets.filter(id => canvas.tokens.get(id))); } catch {}
+    for (const pending of orbPendingMessages.splice(0)) { try { await orbWithTimeout(pending.delete(), 1500); } catch {} }
+    try { await orbWithTimeout(orbPreferenceSave, 1500); } catch {}
+  } finally {
+    if (globalThis[ORB_LOCK] === orbRun) delete globalThis[ORB_LOCK];
+  }
 }
 
 function orbRememberedType() {
   try {
-    const type=game.user.getFlag?.('world','fantikChromaticOrbType');
-    return Object.hasOwn(orbTypes,type)?type:'lightning';
+    const type = game.user.getFlag?.('world','fantikChromaticOrbType');
+    return Object.hasOwn(orbTypes, type) ? type : 'lightning';
   } catch { return 'lightning'; }
 }
 function orbRememberType(type) {
-  if(!Object.hasOwn(orbTypes,type))return;
-  // Serialize rapid changes so an older selection cannot overwrite the latest.
-  orbPreferenceSave=orbPreferenceSave.then(()=>game.user.setFlag('world','fantikChromaticOrbType',type))
-    .catch(error=>{
-      console.warn('Chromatic Orb | Could not save element preference',error);
+  if (!Object.hasOwn(orbTypes, type)) return;
+  orbPreferenceSave = orbPreferenceSave.then(() => game.user.setFlag('world','fantikChromaticOrbType', type))
+    .catch(error => {
+      console.warn('Chromatic Orb | Could not save element preference', error);
       ui.notifications.warn('Не вдалося запам’ятати стихію. Поточний вибір залишається доступним.');
     });
 }
@@ -158,7 +186,7 @@ function orbSceneReady() { return !!(orbScene && globalThis.canvas?.ready && can
 function orbSetTargets(ids) { if (orbSceneReady()) { try { canvas.tokens.setTargets(ids,{mode:'replace'}); } catch (e) { console.warn('Chromatic Orb | Targets',e); } } }
 function orbRetained(r) { return r.active !== false && !r.discarded; }
 function orbNatural(roll) { return roll.dice.find(d=>d.faces===20)?.results.find(orbRetained)?.result; }
-function orbIdentity(t) { return t.document?.actorLink ? t.actor.uuid : t.document?.uuid ?? t.id; }
+function orbIdentity(t) { return t.document?.uuid ?? t.id; }
 function orbPrivacy() {
   const data={}; ChatMessage.applyMode(data);
   return {whisper:data.whisper ?? [],blind:!!data.blind};
@@ -181,14 +209,13 @@ async function orbResolveCaster() {
     return selected==='manual' ? {caster:null,token:null} : {caster:t.actor,token:t};
   }
   const caster=game.user.character ?? null;
-  // An assigned actor may have several scene tokens; do not invent a spatial origin.
   const tokens=(globalThis.canvas?.tokens?.placeables ?? []).filter(t=>t.actor===caster && t.isVisible);
   return {caster,token:tokens.length===1 ? tokens[0] : null};
 }
 function orbResolveBinding() {
   if (!orbCaster) return;
-  const supplied=typeof item !== 'undefined' ? item : null;
-  const suppliedActivity=typeof activity !== 'undefined' ? activity : null;
+  const supplied=typeof item !== 'undefined' ? item : (typeof scope !== 'undefined' ? scope?.item : null);
+  const suppliedActivity=typeof activity !== 'undefined' ? activity : (typeof scope !== 'undefined' ? scope?.activity : null);
   const matches=Array.from(orbCaster.items ?? []).filter(i=>i.system?.identifier==='chromatic-orb'
     || /^(chromatic orb|хроматична (?:сфера|куля))$/i.test(i.name));
   orbSpell=supplied?.actor?.uuid===orbCaster.uuid ? supplied : matches.length===1 ? matches[0] : null;
@@ -248,7 +275,9 @@ function orbAttackData() {
 }
 async function orbEvaluateAttack(info) {
   let {advantage,disadvantage}=info.options;
-  if (orbState.mode!=='auto') { advantage=orbState.mode==='adv'; disadvantage=orbState.mode==='dis'; }
+  // Preserve active-effect advantage/disadvantage in normal mode; explicit adv/dis buttons apply on top.
+  if (orbState.mode==='adv') advantage=true;
+  else if (orbState.mode==='dis') disadvantage=true;
   const options={...info.options,advantage:!!advantage,disadvantage:!!disadvantage,criticalSuccess:info.critical,
     criticalFailure:1,elvenAccuracy:!!orbCaster?.getFlag?.('dnd5e','elvenAccuracy') && ['dex','int','wis','cha'].includes(orbState.ability)};
   const Class=CONFIG.Dice?.D20Roll;
@@ -277,7 +306,6 @@ async function orbConsume() {
       const usage=orbActivity._prepareUsageConfig({create:false,concentration:false,
         spell:{slot:orbState.slotKey},scaling:Math.max(0,orbState.level-Number(orbSpell.system.level ?? 1))});
       if (!usage.hasConsumption) { orbState.resources='none'; return true; }
-      // The native activity validates every linked resource before its bulk update.
       attempted=true;
       const result=await orbActivity.consume(usage,{create:false,data:{}});
       if (result===false) throw new Error('Система не підтвердила списання. Перевір ресурси вручну.');
@@ -296,70 +324,85 @@ async function orbConsume() {
       content:`<p>${orbEsc(error.message)}</p>`,buttons:[
         {action:'continue',label:'Кастувати без списання',default:true,callback:()=>true},
         {action:'cancel',label:'Скасувати',callback:()=>false}],rejectClose:false});
-    // Never retry an uncertain mutation, including after returning to the picker.
     orbState.consume=false;
     return !!keep;
   }
 }
 
-async function orbResolveDice(roll,label) {
+function orbIsInteractiveDSN(roll) {
   const dsn=game.modules.get('dice-so-nice');
-  if (!dsn?.active || !game.dice3d?.showForRoll) return roll;
+  if (!dsn?.active || !game.dice3d?.pendingThrows?.shouldStampInteractive) return false;
   const privacy=orbState.privacy;
   const publicRoll=!privacy.blind && !privacy.whisper.length;
-  const probe=new ChatMessage({speaker:orbSpeaker(),rolls:[roll],...privacy});
-  // Verified DSN 6.3.1 pending lifecycle: register before creating the message,
-  // let physical throws settle, then read the final document rather than cached dice.
-  const pending=game.dice3d.pendingThrows;
-  if (publicRoll && pending?.shouldStampInteractive?.(probe)) {
-    const id=foundry.utils.randomID();
-    let complete, deleted;
-    const wait=new Promise(resolve=>{complete=resolve;});
-    const hook=Hooks.on('diceSoNiceRollComplete',messageId=>{if(messageId===id)complete();});
-    const removed=Hooks.on('deleteChatMessage',message=>{if(message.id===id){deleted=true;complete();}});
-    try {
-      const message=await ChatMessage.create({_id:id,speaker:orbSpeaker(),rolls:[roll],...privacy,
-        content:`<p>Chromatic Orb · ${orbEsc(label)}</p>`},{keepId:true});
-      if (!message) throw new Error('Не вдалося створити інтерактивний кидок.');
-      orbPendingMessages.push(message);
-      if (message.getFlag('dice-so-nice','interactiveThrow')?.state==='pending' || pending.isPending(id)) await wait;
-      // For a race where rendering completed during create(), the hook already resolved.
-      else await orbWaitQueue();
-      if (deleted) throw new Error('Кидок видалено. Ланцюжок завершено.');
-      const finalRoll=game.messages.get(id)?.rolls[0] ?? message.rolls[0];
-      // DSN's interactive cap is per bucket. Display any omitted dice afterwards
-      // from their recorded results; never change the cap or re-evaluate them.
-      const buckets=game.dice3d.pipeline?._buildRollList?.([finalRoll]) ?? [finalRoll];
-      for (const bucket of buckets) {
-        const cap=orbDiceCap();
-        if (bucket.dice.reduce((n,d)=>n+d.results.length,0)>cap) {
-          for (const batch of orbDiceBatches(bucket,cap)) {
-            await game.dice3d.showForRoll(batch,game.user,true,null,false,null,orbSpeaker());
-            await orbWaitQueue();
-          }
-        }
-      }
-      return finalRoll;
-    } finally { Hooks.off('diceSoNiceRollComplete',hook); Hooks.off('deleteChatMessage',removed); }
-  }
-  const viewers=publicRoll?null:[...new Set([...privacy.whisper.map(u=>u.id??u),...(!privacy.blind?[game.user.id]:[])])];
-  if (!publicRoll && !viewers.length) return roll;
+  if (!publicRoll) return false;
   try {
-    for (const batch of orbDiceBatches(roll)) {
-      await game.dice3d.showForRoll(batch,game.user,true,viewers,!orbMaySee(),null,orbSpeaker());
-    // DSN's public Promise resolves early with "immediately display messages".
-    // Await its actual accumulator/queue state too; never change the user's setting.
-      if (orbMaySee()) await orbWaitQueue();
-    }
+    const probe=new ChatMessage({speaker:orbSpeaker(),rolls:[roll],...privacy});
+    return !!game.dice3d.pendingThrows.shouldStampInteractive(probe);
+  } catch { return false; }
+}
+
+async function orbResolveDiceBatch(rolls,labels=[]) {
+  const dsn=game.modules.get('dice-so-nice');
+  if (!dsn?.active || !game.dice3d?.showForRoll || !rolls.length) return rolls;
+  const privacy=orbState.privacy;
+  const publicRoll=!privacy.blind && !privacy.whisper.length;
+  const viewers=publicRoll?null:[...new Set([...privacy.whisper.map(u=>u.id??u),...(!privacy.blind?[game.user.id]:[])])];
+  if (!publicRoll && !viewers.length) return rolls;
+
+  if (publicRoll && orbIsInteractiveDSN(rolls[0])) {
+    const out=[];
+    for (let i=0;i<rolls.length;i++) out.push(await orbResolveInteractiveDie(rolls[i],labels[i]??'Кидок'));
+    return out;
+  }
+
+  // Standard 3D dice: roll attack + damage together concurrently with bounded timeout (no sequential timeBeforeHide stall).
+  const batches=[];
+  for (const r of rolls) batches.push(...orbDiceBatches(r));
+  try {
+    const jobs=batches.map(batch=>game.dice3d.showForRoll(batch,game.user,true,viewers,!orbMaySee(),null,orbSpeaker()));
+    await orbWithTimeout(Promise.allSettled(jobs),10000);
   } catch (error) {
     console.warn('Chromatic Orb | Dice So Nice',error);
     ui.notifications.warn('3D-кубики недоступні; кидок збережено.');
   }
-  return roll;
+  return rolls;
 }
+
+async function orbResolveInteractiveDie(roll,label) {
+  const pending=game.dice3d.pendingThrows, privacy=orbState.privacy;
+  const id=foundry.utils.randomID();
+  let complete, deleted;
+  const wait=new Promise(resolve=>{complete=resolve;});
+  const hook=Hooks.on('diceSoNiceRollComplete',messageId=>{if(messageId===id)complete();});
+  const removed=Hooks.on('deleteChatMessage',message=>{if(message.id===id){deleted=true;complete();}});
+  const teardown=Hooks.on('canvasTearDown',complete);
+  try {
+    const message=await ChatMessage.create({_id:id,speaker:orbSpeaker(),rolls:[roll],...privacy,
+      content:`<p>Chromatic Orb · ${orbEsc(label)}</p>`},{keepId:true});
+    if (!message) throw new Error('Не вдалося створити інтерактивний кидок.');
+    orbPendingMessages.push(message);
+    if (message.getFlag('dice-so-nice','interactiveThrow')?.state==='pending' || pending.isPending(id)) {
+      const res=await orbWithTimeout(wait,45000);
+      if (res==='timeout') ui.notifications.warn('Очікування інтерактивного кидка перевищило час; продовжуємо з поточним результатом.');
+    } else {
+      await orbWaitQueue(6000);
+    }
+    if (deleted) { const err=new Error('Кидок видалено. Ланцюжок завершено.'); err.orbDeliveryCancelled=true; throw err; }
+    const finalRoll=game.messages.get(id)?.rolls[0] ?? message.rolls[0] ?? roll;
+    const buckets=game.dice3d.pipeline?._buildRollList?.([finalRoll]) ?? [finalRoll];
+    for (const bucket of buckets) {
+      const cap=orbDiceCap();
+      if (bucket.dice.reduce((n,d)=>n+d.results.length,0)>cap) {
+        const extra=orbDiceBatches(bucket,cap);
+        await orbWithTimeout(Promise.allSettled(extra.map(b=>game.dice3d.showForRoll(b,game.user,true,null,false,null,orbSpeaker()))),10000);
+      }
+    }
+    return finalRoll;
+  } finally { Hooks.off('diceSoNiceRollComplete',hook); Hooks.off('deleteChatMessage',removed); Hooks.off('canvasTearDown',teardown); }
+}
+
 function orbDiceCap() {
   const value=Number(orbSetting('dice-so-nice','maxDiceNumber',100));
-  // DSN 6.3.1 stops before the result whose index equals maxDiceNumber.
   return Number.isFinite(value) && value>1 ? Math.floor(value)-1 : 99;
 }
 function orbDiceBatches(roll,skip=0) {
@@ -373,75 +416,52 @@ function orbDiceBatches(roll,skip=0) {
       const results=die.results.slice(i,i+cap).map(r=>({...r,hidden:false}));
       const data={...die.toJSON(),number:results.length,results,evaluated:true};
       const term=foundry.dice.terms.RollTerm.fromData(data);
-      // Display views are reconstructed from evaluated terms, not random rolls.
       batches.push(Roll.fromTerms([term],{...roll.options}));
     }
   }
   return batches;
 }
-async function orbWaitQueue() {
+async function orbWaitQueue(maxMs=6000) {
   const queue=game.dice3d?.queue;
   if (!queue?.idle || !queue.nextAnimation) return;
-  // Read-only adapter verified against 6.3.1. Wait on real completion state.
-  while (queue.nextAnimation._items?.length || queue.nextAnimation._isProcessing || queue.hiddenAnimationQueue?.length) {
+  const deadline=Date.now()+maxMs;
+  while ((queue.nextAnimation._items?.length || queue.nextAnimation._isProcessing || queue.hiddenAnimationQueue?.length) && Date.now()<deadline && !orbRun.stop) {
     await new Promise(resolve=>setTimeout(resolve,32));
   }
-  await queue.idle();
+  try { await orbWithTimeout(queue.idle(),Math.max(500,deadline-Date.now())); } catch {}
 }
 
-function orbBreakdown(roll,{attack=false,doubles=[]}={}) {
-  return roll.dice.map(d=>`d${d.faces}: ${d.results.map(r=>{
-    const keep=orbRetained(r);
-    const color=attack && d.faces===20 && r.result===20?'#62d9a0':attack && d.faces===20 && r.result===1?'#ff919a':'inherit';
-    return `<span style="display:inline-block;${!keep?'text-decoration:line-through;opacity:.5;':''}color:${color};${d.faces===8&&keep&&doubles.includes(r.result)?'border-bottom:2px solid currentColor;':''}">${orbEsc(r.result)}</span>`;
-  }).join(' · ')}`).join('<br>');
-}
 function orbDieIcon(faces) {
-  const path=faces===20?'M12 1 22 7 22 18 12 23 2 18 2 7ZM12 1 6 9 18 9ZM2 7 6 9 2 18M22 7 18 9 22 18M6 9 12 19 18 9M2 18 12 19 22 18M12 19 12 23':'M12 1 22 12 12 23 2 12ZM12 1 9 12 12 23M2 12 9 12 22 12M12 1 22 12 12 23';
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${path}" fill="none" stroke="#d8d4ce" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
-  return `<img alt="d${faces}" src="data:image/svg+xml,${encodeURIComponent(svg)}" style="display:inline-block;width:23px;height:23px;border:0;margin:0;vertical-align:middle;">`;
+  return `<img alt="d${faces}" src="${faces===20?ORB_DIE_20_URI:ORB_DIE_8_URI}" width="23" height="23" style="border:0;vertical-align:middle">`;
 }
 function orbTooltip(roll) {
   const dice=[...roll.dice],formula=String(roll.formula),parts=[];
   let cursor=0;
-  const values=die=>die.results.map(r=>orbRetained(r)?orbEsc(r.result):`<s style="opacity:.6;">${orbEsc(r.result)}</s>`).join(' | ');
+  const values=die=>die.results.map(r=>orbRetained(r)?orbEsc(r.result):`<s style="opacity:.6">${orbEsc(r.result)}</s>`).join(' | ');
   for(const match of formula.matchAll(/\b\d*d(\d+)(?:[a-z]+(?:[<>=]+\d+|\d+)?)*/gi)){
     const index=dice.findIndex(d=>d.faces===Number(match[1]));
     if(index<0)continue;
     const die=dice.splice(index,1)[0];
-    // One retained d20, with both/all advantage dice shown beside it.
     const label=die.faces===20&&/k[hl]1\b/i.test(match[0])?'1d20':match[0];
     parts.push(orbEsc(formula.slice(cursor,match.index)),`${orbEsc(label)}(${values(die)})`);
     cursor=match.index+match[0].length;
   }
   parts.push(orbEsc(formula.slice(cursor)),` = <b>${orbEsc(roll.total)}</b>`);
-  // Keep any additional dice exposed by custom terms visible as well.
   for(const die of dice)parts.push(`<br>${orbEsc(die.expression??`d${die.faces}`)}(${values(die)})`);
-  return `<span style="overflow-wrap:anywhere;">${parts.join('')}</span>`;
+  return `<span style="overflow-wrap:anywhere">${parts.join('')}</span>`;
 }
 function orbAnchor(roll,color='#f4efff',faces=null) {
-  const anchor=roll.toAnchor({classes:['inline-dsn-hidden'],dataset:{tooltipHtml:orbTooltip(roll)},attrs:{style:`display:inline-flex;align-items:center;gap:6px;color:${color};background:transparent;border:0;padding:0;font-weight:700;`}});
+  const anchor=roll.toAnchor({classes:['inline-dsn-hidden'],dataset:{tooltipHtml:orbTooltip(roll)},attrs:{style:`display:inline-flex;align-items:center;gap:6px;color:${color};background:none;border:0;padding:0;font-weight:700`}});
   if(faces)anchor.innerHTML=`${orbDieIcon(faces)}<span>${orbEsc(roll.total)}</span>`;
   return anchor.outerHTML;
 }
 function orbArt() {
-  const svg=ORB_SPHERE_SVG;
-  return `<img alt="Хроматична полігональна сфера" src="data:image/svg+xml,${encodeURIComponent(svg)}" style="display:block;width:100%;height:82px;object-fit:contain;border:0;margin:0;">`;
+  return `<img alt="Хроматична полігональна сфера" src="${ORB_ART_URI}" style="display:block;width:100%;height:82px;object-fit:contain;border:0">`;
 }
 function orbCard(row) {
   const rows=row.cardOnly?orbState.rows:[...orbState.rows,row];
   const {color,label}=orbTypes[orbState.type];
-  return `<section class="fantik-spell-card" style="box-sizing:border-box;overflow:hidden;background:#202326;color:#f4efe5;border:1px solid #81745d;border-radius:9px;padding:12px;font:12px/1.45 sans-serif;">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;color:#c6b48d;font-size:9px;letter-spacing:1.2px;"><span>CHROMATIC ORB</span><span style="white-space:nowrap;">${orbState.level} РІВЕНЬ</span></div>
-    ${orbArt()}<div style="font:20px/1.2 Georgia,serif;text-align:center;margin:0 0 9px;">Хроматична сфера</div>
-    <div style="color:${color};font-size:10px;text-align:center;margin-bottom:10px;">${label} · ${rows.length} / ${orbState.level+1}</div>
-    ${rows.length?rows.map((r,i)=>`<div style="border-top:1px solid #575348;padding-top:10px;margin-top:10px;">
-      <div style="display:flex;gap:7px;align-items:baseline;"><span style="color:#c6b48d;font-size:10px;">${String(i+1).padStart(2,'0')}</span><b style="font:15px/1.3 Georgia,serif;overflow-wrap:anywhere;">${orbEsc(r.target?.name??'Без цілі')}</b></div>
-      <div data-orb-totals style="display:flex;align-items:center;gap:22px;margin-top:7px;font-size:25px;line-height:1.2;">${orbAnchor(r.attack,r.natural===1?'#ee9b96':r.critical?'#a6dfc4':'#f4efe5',20)}${orbAnchor(r.damage,color,8)}</div>
-      <div style="font-size:10px;color:#c6b48d;margin-top:5px;">${r.critical?'Крит · ':''}${r.doubles.length?`Дубль: ${r.doubles.join(', ')}`:'Без дубля'}</div>
-    </div>`).join(''):'<div style="text-align:center;color:#b9b5ac;">Без цілі</div>'}
-    <div data-fantik-damage style="margin-top:10px;"></div>
-  </section>`;
+  return `<section class="fantik-spell-card" style="box-sizing:border-box;overflow:hidden;background:#202326;color:#f4efe5;border:1px solid #81745d;border-radius:9px;padding:12px;font:12px/1.45 sans-serif"><div style="display:flex;justify-content:space-between;gap:6px;color:#c6b48d;font-size:9px;letter-spacing:1.2px"><span>CHROMATIC ORB</span><span>${orbState.level} РІВЕНЬ</span></div>${orbArt()}<div style="font:20px/1.2 Georgia,serif;text-align:center;margin:0 0 9px">Хроматична сфера</div><div style="color:${color};font-size:10px;text-align:center;margin-bottom:10px">${label} · ${rows.length} / ${orbState.level+1}</div>${rows.length?rows.map((r,i)=>`<div style="border-top:1px solid #575348;padding-top:10px;margin-top:10px"><div style="display:flex;gap:7px;align-items:baseline"><span style="color:#c6b48d;font-size:10px">${String(i+1).padStart(2,'0')}</span><b style="font:15px/1.3 Georgia,serif;overflow-wrap:anywhere">${orbEsc(r.target?.name??'Без цілі')}</b></div><div data-orb-totals style="display:flex;align-items:center;gap:22px;margin-top:7px;font-size:25px;line-height:1.2">${orbAnchor(r.attack,r.natural===1?'#ee9b96':r.critical?'#a6dfc4':'#f4efe5',20)}${orbAnchor(r.damage,color,8)}</div><div style="font-size:10px;color:#c6b48d;margin-top:5px">${r.critical?'Крит · ':''}${r.doubles.length?`Дубль: ${r.doubles.join(', ')}`:'Без дубля'}</div></div>`).join(''):'<div style="text-align:center;color:#b9b5ac">Без цілі</div>'}<div data-fantik-damage style="margin-top:10px"></div></section>`;
 }
 async function orbPublish(row) {
   const rows=row.cardOnly?orbState.rows:[...orbState.rows,row];
@@ -451,33 +471,43 @@ async function orbPublish(row) {
   const target=row.target?{token:row.target.document.uuid,actor:row.target.actor.uuid,
     name:row.target.name,img:row.target.document.texture?.src??''}:null;
   const targets=target?[target]:[];
-  // The native tray aggregates message.rolls. Feed it ONLY this step's damage.
-  // Preserve the entire chain, with evaluated dice, in history and inline anchors.
-  const rolls=native?(row.damage?[row.damage]:[]):allRolls;
-  const history=rows.map(r=>({id:r.id,target:r.target?{token:r.target.document.uuid,
-    actor:r.target.actor.uuid,name:r.target.name}:null,attack:r.attack.toJSON(),damage:r.damage.toJSON()}));
-  const data={speaker:orbSpeaker(),content:orbCard(row),rolls,...orbState.privacy,
-    ...(native&&row.damage?{type:'damage',system:{targets}}:{}),
-    flags:{'dice-so-nice':{skip:true},'fantik-automations':{spellCard:{version:2,targets,damage:!!row.damage}},
-      world:{fantikChromaticOrb:{version:3,castId:orbState.castId,level:orbState.level,damageType:orbState.type,
-        resources:orbState.resources,actor:orbCaster?.uuid??null,history,active:row.damage?row.id:null}}}};
-  if (orbState.message) {
-    await orbSend({content:data.content,rolls:data.rolls,
-      ...(native?{'system.targets':targets}:{}),
-      'flags.dice-so-nice.skip':true,'flags.fantik-automations.spellCard':data.flags['fantik-automations'].spellCard,
-      'flags.world.fantikChromaticOrb':data.flags.world.fantikChromaticOrb},orbState.message);
-  } else orbState.message=await orbSend({...data,_id:orbState.cardId});
+  // Only stamp Fantik spellCard when targets are recorded — otherwise spell-cards.js strips dnd5e's untargeted Apply tray.
+  const useFantikCard=native && targets.length>0;
+  const rolls=row.damage?[row.damage]:(useFantikCard?[]:allRolls);
+  // Keep compact history (<= 2 KB even at 10-step level-9 Cyrillic casts); full evaluated dice live in roll.toAnchor().
+  const history=rows.map(r=>({id:r.id,t:r.target?r.target.document.uuid:null,n:r.target?.name??null,
+    a:r.attack.total,d:r.damage.total,nat:r.natural,c:r.critical?1:0,dbl:r.doubles}));
+  const content=orbCard(row);
+  const worldFlag={version:4,castId:orbState.castId,level:orbState.level,damageType:orbState.type,
+    resources:orbState.resources,actor:orbCaster?.uuid??null,history,active:row.damage?row.id:null};
+  const msgType=row.damage?'damage':undefined;
+  const existing=orbState.message;
+  const canUpdate=!!existing && (!msgType || existing.type===msgType);
+  const nextId=existing ? foundry.utils.randomID() : orbState.cardId;
+  const hadFantikCard=!!existing?.flags?.['fantik-automations']?.spellCard;
+  // Factory rebuilds fresh cloned rolls on every retry so Foundry 14 in-place rolls mutation cannot break retries.
+  const buildData=()=>canUpdate
+    ?{content,rolls:[...rolls],...(msgType?{'system.targets':targets}:{}),
+      'flags.dice-so-nice.skip':true,
+      ...(useFantikCard?{'flags.fantik-automations.spellCard':{version:2,targets,damage:!!row.damage}}:(hadFantikCard?{'flags.fantik-automations.-=spellCard':null}:{})),
+      'flags.world.fantikChromaticOrb':worldFlag}
+    :{_id:nextId,speaker:orbSpeaker(),content,rolls:[...rolls],...orbState.privacy,
+      ...(msgType?{type:msgType,system:{targets}}:{}),
+      flags:{'dice-so-nice':{skip:true},...(useFantikCard?{'fantik-automations':{spellCard:{version:2,targets,damage:!!row.damage}}}:{}),
+        world:{fantikChromaticOrb:worldFlag}}};
+  const msg=await orbSend(buildData,canUpdate?existing:null);
+  if (!canUpdate) orbState.message=msg;
   orbRecoveryRolls.length=0;
-  for (const pending of orbPendingMessages.splice(0)) {try {await pending.delete();}catch{}}
+  for (const pending of orbPendingMessages.splice(0)) { try { await orbWithTimeout(pending.delete(),1500); } catch {} }
 }
-async function orbSend(data, existing=null) {
+async function orbSend(buildData, existing=null) {
   for (;;) {
+    const data=typeof buildData==='function'?buildData():{...buildData,...(Array.isArray(buildData.rolls)?{rolls:[...buildData.rolls]}:{})};
     try {
       const message=existing ? await existing.update(data) : await ChatMessage.create(data,{keepId:true});
       if (!message) throw new Error('Сервер не підтвердив створення картки.');
       return message;
     } catch (error) {
-      // A retry publishes the same rolls and never repeats consumption or evaluation.
       console.error('Chromatic Orb | Card data retained',data,error);
       const retry=await foundry.applications.api.DialogV2.wait({window:{title:'Chromatic Orb · картка'},
         content:'<p>Картку не підтверджено. Перевір чат перед повторенням. Кидки збережено в пам’яті та консолі.</p>',
@@ -488,14 +518,12 @@ async function orbSend(data, existing=null) {
   }
 }
 
-function orbTokens() {
-  return orbSceneReady() ? canvas.tokens.placeables.filter(t=>t.actor && t.isVisible && t.visible!==false) : [];
-}
 function orbUnits() {
   const units=String(globalThis.canvas?.scene?.grid?.units??'ft').toLowerCase();
   return {units,metric:/^(m|м|met(?:er|re)s?|метр[иів]*)$/.test(units)};
 }
-function orbRange() { return (orbUnits().metric?9:30)*(orbState.index?1:2); }
+// Chromatic Orb: 90 ft (27 m) initial range, 30 ft (9 m) leap range.
+function orbRange() { return (orbUnits().metric?9:30)*(orbState.index?1:3); }
 function orbDistance(a,b) {
   if (!a || !b || !orbSceneReady()) return null;
   try { return canvas.grid.measurePath([a.center,b.center]).distance; } catch { return null; }
@@ -513,9 +541,14 @@ function orbTargetStatus(t) {
 function orbHit(event) {
   if (!orbSceneReady()) return null;
   const p=canvas.canvasCoordinatesFromClient({x:event.clientX,y:event.clientY});
-  return [...orbTokens()].reverse().find(t=>p.x>=t.x && p.x<=t.x+t.w && p.y>=t.y && p.y<=t.y+t.h)??null;
+  const list=canvas.tokens.placeables;
+  for (let i=list.length-1;i>=0;i--) {
+    const t=list[i];
+    if (t.actor && t.isVisible && t.visible!==false && p.x>=t.x && p.x<=t.x+t.w && p.y>=t.y && p.y<=t.y+t.h) return t;
+  }
+  return null;
 }
-function orbRefresh() { orbUI?.render(); }
+function orbRefresh() { orbUI?.render(); orbVisual?.refresh(); }
 
 function orbCreateUI() {
   const root=document.createElement('section');root.id='fantik-orb-chain';root.setAttribute('aria-label','Chromatic Orb');
@@ -528,7 +561,7 @@ function orbCreateUI() {
   #fantik-orb-chain .orb-cast{display:grid;grid-template-columns:1fr 1fr;gap:8px}#fantik-orb-chain .orb-field{display:grid;gap:4px;min-width:0;font-size:10px;color:#c2bcad}#fantik-orb-chain .orb-field select{width:100%}
   #fantik-orb-chain [data-toggle]{justify-content:flex-start;border:0!important;background:transparent!important;padding:4px 0!important;font-size:11px!important}#fantik-orb-chain [data-toggle] i{width:27px;height:15px;background:#535353;border-radius:9px;position:relative;display:inline-block;flex:none;margin-right:3px}#fantik-orb-chain [data-toggle] i:after{content:'';position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#d2cec4}#fantik-orb-chain [data-toggle][aria-checked=true] i{background:#9e885a}#fantik-orb-chain [data-toggle][aria-checked=true] i:after{left:14px;background:#fff1cb}
   #fantik-orb-chain .orb-switches{display:flex;align-items:center;justify-content:space-between;gap:8px}#fantik-orb-chain .orb-modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin-top:9px}#fantik-orb-chain .orb-modes button{border-radius:0!important;font-size:11px!important}#fantik-orb-chain .orb-modes button:first-child{border-radius:5px 0 0 5px!important}#fantik-orb-chain .orb-modes button:last-child{border-radius:0 5px 5px 0!important}#fantik-orb-chain .orb-modes button[aria-pressed=true]{background:#d4bf8f!important;color:#202326!important;border-color:#d4bf8f!important}
-  #fantik-orb-chain [data-settings]{position:absolute;bottom:calc(100% + 8px);left:0;width:100%;max-height:55vh;overflow:auto;background:#25282c;border:1px solid #84765e;border-radius:9px;padding:14px;box-shadow:0 8px 25px #0007}#fantik-orb-chain .orb-setting{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:10px;align-items:center;margin-bottom:10px}#fantik-orb-chain .orb-setting select,#fantik-orb-chain .orb-setting input{width:100%}#fantik-orb-chain [data-status]{padding-top:8px;min-height:26px;color:#dcc89e;overflow-wrap:anywhere}#fantik-orb-chain [data-trail]{max-height:100px;overflow:auto;display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}#fantik-orb-chain .orb-target{border:1px solid #56564e;border-radius:4px;padding:3px 6px;color:#ded7c8;font-size:10px}
+  #fantik-orb-chain [data-settings]{position:absolute;bottom:calc(100% + 8px);left:0;width:100%;max-height:55vh;overflow:auto;background:#25282c;border:1px solid #84765e;border-radius:9px;padding:14px;box-shadow:0 8px 25px #0007}#fantik-orb-chain .orb-setting{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:10px;align-items:center;margin-bottom:10px}#fantik-orb-chain .orb-setting select,#fantik-orb-chain .orb-setting input{width:100%}#fantik-orb-chain [data-status]{padding-top:8px;min-height:26px;color:#dcc89e;overflow-wrap:anywhere}
   #fantik-orb-chain .orb-actions{display:contents}#fantik-orb-chain .orb-primary{background:#d4bf8f!important;color:#202326!important;border-color:#d4bf8f!important;font-weight:600!important}#fantik-orb-chain .orb-footer{display:flex;flex-wrap:nowrap;gap:5px;margin-top:9px;padding-top:8px;border-top:1px solid #4f4d46}#fantik-orb-chain .orb-footer button{flex:1 1 auto;white-space:nowrap;font-size:10px!important;padding:4px!important;background:transparent!important}#fantik-orb-chain .orb-footer button.orb-primary{background:#d4bf8f!important}#fantik-orb-chain .orb-footer [data-undo]{flex:0 0 25px}
   </style><header><div data-drag><div class="orb-title">Chromatic Orb</div><div class="orb-muted" data-counter></div></div><button type="button" data-gear aria-label="Налаштування">⚙</button><button type="button" data-end aria-label="Завершити">×</button></header>
   <div class="orb-cast"><label class="orb-field">Чарунка<select name="level">${Array.from({length:9},(_,i)=>`<option value="${i+1}">${i+1} рівень</option>`).join('')}${orbCaster?.system.spells?.pact?`<option value="pact">Магія пакту · ${Number(orbCaster.system.spells.pact.level)||1}</option>`:''}</select></label><label class="orb-field">Стихія<select name="type">${Object.entries(orbTypes).map(([v,t])=>`<option value="${v}">${t.label}</option>`).join('')}</select></label></div>
@@ -543,7 +576,7 @@ function orbCreateUI() {
   document.body.append(root);
   const field=n=>root.querySelector(`[name="${n}"]`);field('type').value=orbState.type;
   if(field('ability'))field('ability').value=orbState.ability;
-  let waiter,closed=false,drag=null;
+  let waiter,closed=false,drag=null,actionKey=null,moveRaf=null,pendingMove=null;
   const signal=value=>{if(waiter){const resolve=waiter;waiter=null;resolve(value);}};
   const board=()=>globalThis.canvas?.app?.view??globalThis.canvas?.app?.canvas??document.getElementById('board');
   const initialBoard=board(),aimClass=`fantik-orb-aim-${orbState.castId}`;
@@ -551,24 +584,34 @@ function orbCreateUI() {
   function syncCursor(planning){
     initialBoard?.classList.toggle(aimClass,planning&&orbSceneReady());
     if(!planning)return;
-    const color=orbState.hover&&!orbTargetStatus(orbState.hover).allowed?'#ff746e':orbTypes[orbState.type].color;
+    const color=orbState.hover&&orbState.hoverStatus&&!orbState.hoverStatus.allowed?'#ff746e':orbTypes[orbState.type].color;
     if(color===cursorColor)return;cursorColor=color;
     const ticks='M2 16H10M22 16H30M16 2V10M16 22V30';
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><g fill="none" stroke-linecap="round"><circle cx="16" cy="16" r="9" stroke="#10151c" stroke-width="4"/><circle cx="16" cy="16" r="9" stroke="${color}" stroke-width="1.8"/><path d="${ticks}" stroke="#10151c" stroke-width="4"/><path d="${ticks}" stroke="${color}" stroke-width="1.8"/></g><circle cx="16" cy="16" r="1.5" fill="${color}" stroke="#10151c" stroke-width=".7"/></svg>`;
-    // Override PIXI's inline hover cursor without changing its cursor state.
-    aimStyle.textContent=`.${aimClass}{cursor:url("data:image/svg+xml,${encodeURIComponent(svg)}") 16 16,crosshair!important;}`;
+    aimStyle.textContent=`.${aimClass}{cursor:url("${orbSvgUri(svg)}") 16 16,crosshair!important;}`;
   }
   function hint(text){root.querySelector('[data-status]').textContent=text;}
   const onPointer=event=>{
     if(event.button!==0||event.target!==board()||orbState.phase!=='plan')return;
     event.preventDefault();event.stopImmediatePropagation();const target=orbHit(event);if(!target)return;
-    const status=orbTargetStatus(target);if(!status.allowed){hint(status.used?'Ця істота вже у черзі.':'Поза радіусом перескоку.');return;}
+    const status=orbTargetStatus(target);if(!status.allowed){hint(status.used?'Ця істота вже у черзі.':orbState.queue.length?'Поза радіусом перескоку.':'Поза дистанцією закляття.');return;}
     signal({action:'add',target});
+  };
+  const flushMove=()=>{
+    moveRaf=null;const event=pendingMove;pendingMove=null;
+    if(!event||closed)return;
+    const target=event.target===board()&&orbState.phase==='plan'?orbHit(event):null;
+    if(target!==orbState.hover){
+      orbState.hover=target;
+      orbState.hoverStatus=target?orbTargetStatus(target):null;
+      orbRefresh();
+    }
   };
   const onMove=event=>{
     if(drag){root.style.left=`${Math.max(8,Math.min(innerWidth-root.offsetWidth-8,event.clientX-drag.x))}px`;root.style.top=`${Math.max(8,Math.min(innerHeight-root.offsetHeight-8,event.clientY-drag.y))}px`;return;}
-    const target=event.target===board()&&orbState.phase==='plan'?orbHit(event):null;
-    if(target!==orbState.hover){orbState.hover=target;render();}
+    if(orbState.phase!=='plan')return;
+    pendingMove=event;
+    if(moveRaf===null)moveRaf=requestAnimationFrame(flushMove);
   };
   const onUp=()=>drag=null;
   const onKey=event=>{
@@ -587,7 +630,10 @@ function orbCreateUI() {
   });
   root.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{
     const key={consume:'consume',effects:'effects',range:'overrideRange'}[b.dataset.toggle];
-    orbState[key]=!orbState[key];if(key==='effects')void orbVisual?.refreshEffects();render();
+    orbState[key]=!orbState[key];
+    if(key==='overrideRange'&&orbState.hover)orbState.hoverStatus=orbTargetStatus(orbState.hover);
+    if(key==='effects')void orbVisual?.refreshEffects();
+    orbRefresh();
   });
   root.addEventListener('change',event=>{
     const name=event.target.name;
@@ -598,8 +644,9 @@ function orbCreateUI() {
       orbState.queue=orbState.queue.slice(0,orbState.level+1);orbState.consume=orbCanPay();
     }
     if(name==='type'&&!orbState.committed){orbState.type=field('type').value;orbRememberType(orbState.type);}
-    if(name==='ability')orbState.ability=field('ability').value;
-    if(name==='bonus')orbState.manualBonus=field('bonus').value;render();
+    if(name==='ability'){orbState.ability=field('ability').value;orbState.attackAvailable=!!orbAttackData();}
+    if(name==='bonus'){orbState.manualBonus=field('bonus').value;orbState.attackAvailable=!!orbAttackData();}
+    orbRefresh();
   });
   window.addEventListener('pointerdown',onPointer,true);window.addEventListener('pointermove',onMove,true);window.addEventListener('pointerup',onUp,true);window.addEventListener('pointercancel',onUp,true);window.addEventListener('keydown',onKey,true);
   function render(){
@@ -609,21 +656,38 @@ function orbCreateUI() {
     root.querySelector('[data-toggle=consume]').disabled=orbState.committed||rolling;
     for(const b of root.querySelectorAll('[data-toggle]')){const key={consume:'consume',effects:'effects',range:'overrideRange'}[b.dataset.toggle];b.setAttribute('aria-checked',String(orbState[key]));if(key==='effects')b.querySelector('span').textContent=orbState[key]?'Увімкнено':'Вимкнено';}
     for(const b of root.querySelectorAll('[data-mode]')){b.disabled=rolling;b.setAttribute('aria-pressed',String(b.dataset.mode===orbState.mode));}
-    root.querySelector('[data-card]').disabled=rolling;root.querySelector('[data-untargeted]').disabled=rolling;
+    root.querySelector('[data-card]').disabled=rolling||orbState.committed;
+    root.querySelector('[data-untargeted]').disabled=rolling;
     root.querySelector('[data-toggle=consume]').title=orbState.committed?({spent:'Списано',none:'Без списання',uncertain:'Перевір вручну'}[orbState.resources]):orbCanPay()?'':'Ресурс недоступний — можна кинути без списання';
-    const resolved=orbAttackData();root.querySelector('[data-manual]').hidden=!!(resolved&&orbCaster&&orbState.sources.length&&!orbState.manualBonus);
-    if(!resolved&&!orbState.sources.length)root.querySelector('[data-settings]').hidden=false;
-    root.querySelector('[data-status]').hidden=!planning&&!rolling;
+    // Use cached attackAvailable so hover changes never invoke orbCaster.getRollData() (avoids Midi-QOL cloning overhead).
+    root.querySelector('[data-manual]').hidden=!!(orbState.attackAvailable&&orbCaster&&orbState.sources.length&&!orbState.manualBonus);
+    if(!orbState.attackAvailable&&!orbState.sources.length)root.querySelector('[data-settings]').hidden=false;
+    // Keep status visible in decision phase too so doubles & next-target hints are actually shown!
+    root.querySelector('[data-status]').hidden=false;
     if(rolling)hint('Кубики…');
-    else if(planning){const t=orbState.hover,st=t&&orbTargetStatus(t);hint(t?`${t.name}${st.distance!=null?` · ${Math.round(st.distance*10)/10} ${orbUnits().units}`:''}${st.used?' · уже в черзі':st.out?' · поза радіусом':''}`:!orbSceneReady()?'Без сцени · доступний кидок без цілі':orbState.queue.length?'Обери наступну ціль або почни кидки':'Обери цілі по черзі на сцені');}
-    else{const row=orbState.last;hint(!orbMaySee()?'Результат бачить майстер':orbState.index>=orbState.queue.length?'Чергу завершено':row.natural===1?'Натуральна 1 · завершити':row.doubles.length?`Дубль ${row.doubles.join(', ')} · наступна: ${orbState.queue[orbState.index]?.target.name??'—'}`:'Без дубля · завершити');}
+    else if(planning){const t=orbState.hover,st=orbState.hoverStatus;hint(t?`${t.name}${st?.distance!=null?` · ${Math.round(st.distance*10)/10} ${orbUnits().units}`:''}${st?.used?' · уже в черзі':st?.out?' · поза радіусом':''}`:!orbSceneReady()?'Без сцени · доступний кидок без цілі':orbState.queue.length?'Обери наступну ціль або почни кидки':'Обери цілі по черзі на сцені');}
+    else{const row=orbState.last;hint(!orbMaySee()?'Результат бачить майстер':orbState.index>=orbState.queue.length?'Чергу завершено':row?.natural===1?'Натуральна 1 · завершити':row?.doubles.length?`Дубль ${row.doubles.join(', ')} · наступна: ${orbState.queue[orbState.index]?.target.name??'—'}`:'Без дубля · завершити');}
+    const nextActionKey=JSON.stringify([orbState.phase,!!orbState.queue.length,
+      orbState.index<orbState.queue.length,orbMaySee(),!!orbState.last?.doubles.length,
+      orbState.last?.natural===1]);
+    if(nextActionKey===actionKey)return;
+    actionKey=nextActionKey;
     const actions=root.querySelector('[data-actions]');actions.replaceChildren();
     const button=(label,action,primary=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(primary)b.className='orb-primary';b.onclick=()=>signal(action);actions.append(b);};
     if(rolling)return;
     if(planning){if(orbState.queue.length){button('Почати кидки',{action:'start'},true);button('↶',{action:'undo'});actions.lastChild.dataset.undo='';actions.lastChild.title='Назад · Backspace';}button('Скасувати',{action:'end'});}
-    else{const row=orbState.last;if(orbState.index<orbState.queue.length&&(!orbMaySee()||(row.doubles.length&&row.natural!==1)))button(orbMaySee()?'Влучання · стрибок':'Стрибок за вказівкою GM',{action:'leap'},true);button('Завершити',{action:'end'});}
+    else{
+      const row=orbState.last,canLeap=orbState.index<orbState.queue.length;
+      const recommendEnd=orbMaySee()&&(!row?.doubles.length||row.natural===1);
+      if(canLeap)button(orbMaySee()?'Стрибок':'Стрибок за вказівкою GM',{action:'leap'},!recommendEnd);
+      button('Завершити',{action:'end'},!canLeap||recommendEnd);
+    }
   }
-  return {render,hint,signal,wait:()=>new Promise(resolve=>waiter=resolve),destroy(){closed=true;signal({action:'end'});root.remove();window.removeEventListener('pointerdown',onPointer,true);window.removeEventListener('pointermove',onMove,true);window.removeEventListener('pointerup',onUp,true);window.removeEventListener('pointercancel',onUp,true);window.removeEventListener('keydown',onKey,true);initialBoard?.classList.remove(aimClass);}};
+  return {render,hint,signal,wait:()=>new Promise(resolve=>waiter=resolve),destroy(){
+    closed=true;if(moveRaf!==null)cancelAnimationFrame(moveRaf);signal({action:'end'});root.remove();
+    window.removeEventListener('pointerdown',onPointer,true);window.removeEventListener('pointermove',onMove,true);window.removeEventListener('pointerup',onUp,true);window.removeEventListener('pointercancel',onUp,true);window.removeEventListener('keydown',onKey,true);
+    initialBoard?.classList.remove(aimClass);
+  }};
 }
 
 function orbCreateVisual() {
@@ -632,128 +696,149 @@ function orbCreateVisual() {
   svg.setAttribute('aria-hidden','true');svg.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;z-index:79;pointer-events:none;overflow:hidden;';
   svg.innerHTML='<g data-range><circle data-range-shadow fill="none" stroke="#111820" stroke-opacity=".8" stroke-width="6"/><circle data-range-tint fill="#b6a3ff" fill-opacity=".075" stroke="#b6a3ff" stroke-opacity=".95" stroke-width="2.5"/><text text-anchor="middle" fill="#f5f1e9" stroke="#111820" stroke-width="5" stroke-linejoin="round" paint-order="stroke" font-family="sans-serif" font-size="12" font-weight="600"></text></g><g data-markers></g><path data-route fill="none" stroke="#d8c899" stroke-opacity=".65" stroke-width="1.5"/><path data-hover fill="none" stroke="#e7dfcd" stroke-opacity=".6" stroke-dasharray="3 6"/>';
   document.body.append(svg);
-  let frame,dead=false,effectToken=null,serial=Promise.resolve(),releaseReady=null;
+  const rangeEl=svg.querySelector('[data-range]'),rangeShadow=svg.querySelector('[data-range-shadow]'),rangeTint=svg.querySelector('[data-range-tint]'),rangeText=rangeEl.querySelector('text');
+  const markersEl=svg.querySelector('[data-markers]'),routeEl=svg.querySelector('[data-route]'),hoverEl=svg.querySelector('[data-hover]');
+  const setAttr=(el,k,v)=>{v=String(v);if(el.getAttribute(k)!==v)el.setAttribute(k,v);};
+  let frame=null,dead=false,effectToken=null,serial=Promise.resolve(),lastMarkers='',cleanup=null;
   const name=`fantik-orb-${game.user.id}-${orbState.castId}`;
+  const routeName=`${name}-route`;
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const publicCast=!orbState.privacy.blind&&!orbState.privacy.whisper.length;
-  const sharedRoute=orbCreateSharedRoute(`${name}-route`,publicCast);
+  const sharedRoute=orbCreateSharedRoute(routeName,publicCast,()=>refresh());
   const canAnimate=()=>orbState.effects&&!reduced&&game.modules.get('sequencer')?.active&&typeof Sequence!=='undefined'&&typeof Sequencer!=='undefined';
   const available=keys=>keys.find(key=>{try{return !!Sequencer.Database.getEntry(key);}catch{return false;}});
   const colors={acid:'dark_green',poison:'dark_green',cold:'blue',fire:'orange',lightning:'purple',thunder:'dark_purple'};
-  async function stop(){if(typeof Sequencer!=='undefined')await Sequencer.EffectManager.endEffects({name});}
+  async function stop(){
+    if(typeof Sequencer!=='undefined')try{await orbWithTimeout(Sequencer.EffectManager.endEffects({name,sceneId:orbScene}),1000);}catch{}
+  }
   async function hold(token){
     await stop();effectToken=token;
     if(dead||!token||!canAnimate()||!orbSceneReady())return;
     const c=colors[orbState.type];
     const key=available(['jb2a.energy_strands.overlay.grey.01',`jb2a.energy_strands.overlay.${c}.01`]);
     if(!key)return;
-    // A persistent sequence's play Promise ends only when the effect ends.
-    // Await creation, not its lifetime, or the next jump would never become available.
-    await new Promise(resolve=>{
-      let hook,settled=false;
-      const ready=()=>{if(settled)return;settled=true;if(hook!=null)Hooks.off('createSequencerEffect',hook);if(releaseReady===ready)releaseReady=null;resolve();};
-      releaseReady=ready;
-      hook=Hooks.on('createSequencerEffect',effect=>{if(effect.data?.name===name)ready();});
-      try {
-        Promise.resolve(new Sequence().effect().file(key).tint(orbTypes[orbState.type].vfx).attachTo(token).scaleToObject(1.4).opacity(.8)
-          .persist(true,{persistTokenPrototype:false}).temporary().name(name).fadeIn(200).fadeOut(250)
-          .play({local:!publicCast})).then(ready,error=>{console.warn('Chromatic Orb | Loop unavailable',error);ready();});
-      } catch(error){console.warn('Chromatic Orb | Loop unavailable',error);ready();}
-    });
-    if(dead)await stop();
+    // Fire-and-forget persistent effect (never block on createSequencerEffect or infinite play() lifetime!).
+    try {
+      Promise.resolve(new Sequence().effect().file(key).tint(orbTypes[orbState.type].vfx).attachTo(token).scaleToObject(1.4).opacity(.8)
+        .persist(true,{persistTokenPrototype:false}).temporary().name(name).fadeIn(200).fadeOut(250)
+        .play({local:!publicCast})).catch(error=>console.warn('Chromatic Orb | Loop unavailable',error));
+    } catch(error){console.warn('Chromatic Orb | Loop unavailable',error);}
   }
-  function enqueue(fn){serial=serial.then(fn).catch(e=>console.warn('Chromatic Orb | JB2A unavailable',e));return serial;}
+  function enqueue(fn){serial=serial.then(()=>dead?undefined:fn()).catch(e=>console.warn('Chromatic Orb | JB2A unavailable',e));return serial;}
   function point(t){return canvas.clientCoordinatesFromCanvas(t.center??t);}
+  // Event-driven overlay draw (0 rAF/sec idle; only runs on state change, hover change, canvasPan, or resize).
   function draw(){
+    frame=null;
     if(dead)return;
     if(!orbSceneReady()){void destroy();return;}
-    const planning=orbState.phase==='plan',origin=planning?(orbState.queue.at(-1)?.target??orbCasterToken):orbState.origin;
-    const range=svg.querySelector('[data-range]');range.style.display=planning&&origin?'':'none';
-    if(planning&&origin){const p=point(origin),limit=orbState.queue.length?(orbUnits().metric?9:30):orbRange();const radius=limit/Number(canvas.scene.grid.distance||5)*Number(canvas.grid.size||100);const edge=point({x:origin.center.x+radius,y:origin.center.y});range.setAttribute('transform',`translate(${p.x} ${p.y})`);const r=Math.abs(edge.x-p.x);for(const circle of range.querySelectorAll('circle'))circle.setAttribute('r',r);const tint=range.querySelector('[data-range-tint]');tint.setAttribute('fill',orbTypes[orbState.type].color);tint.setAttribute('stroke',orbTypes[orbState.type].color);const text=range.querySelector('text');text.setAttribute('y',-r-12);text.textContent=`${limit} ${orbUnits().units}`;}
-    const markers=svg.querySelector('[data-markers]');markers.replaceChildren();
-    for(const t of orbTokens()){
-      const index=orbState.queue.findIndex(q=>q.target.id===t.id),hover=planning&&t===orbState.hover;
-      if(index<0&&!hover)continue;
-      const p=point(t),edge=point({x:t.x+t.w,y:t.y+t.h}),size=Math.max(18,Math.abs(edge.x-p.x)+5),g=document.createElementNS(ns,'g');
-      const circle=document.createElementNS(ns,'circle');circle.setAttribute('cx',p.x);circle.setAttribute('cy',p.y);circle.setAttribute('r',size);circle.setAttribute('fill','none');circle.setAttribute('stroke',hover&&!orbTargetStatus(t).allowed?'#d98981':'#dac597');circle.setAttribute('stroke-width',hover?'2':'1');g.append(circle);
-      if(index>=0){const label=document.createElementNS(ns,'text');label.setAttribute('x',p.x+size);label.setAttribute('y',p.y-size);label.setAttribute('fill','#fff1cf');label.setAttribute('font-size','13');label.setAttribute('stroke','#202326');label.setAttribute('stroke-width','4');label.setAttribute('paint-order','stroke');label.textContent=String(index+1);g.append(label);}markers.append(g);
+    const liveToken=t=>t?.id&&canvas.tokens.get(t.id)&&t.center?t:null;
+    const planning=orbState.phase==='plan',origin=liveToken(planning?(orbState.queue.at(-1)?.target??orbCasterToken):orbState.origin);
+    rangeEl.style.display=planning&&origin?'':'none';
+    if(planning&&origin){
+      const p=point(origin),limit=orbState.queue.length?(orbUnits().metric?9:30):orbRange();
+      const radius=limit/Number(canvas.scene.grid.distance||5)*Number(canvas.grid.size||100);
+      const edge=point({x:origin.center.x+radius,y:origin.center.y}),r=Math.round(Math.abs(edge.x-p.x));
+      setAttr(rangeEl,'transform',`translate(${Math.round(p.x)} ${Math.round(p.y)})`);
+      setAttr(rangeShadow,'r',r);setAttr(rangeTint,'r',r);
+      const col=orbTypes[orbState.type].color;
+      setAttr(rangeTint,'fill',col);setAttr(rangeTint,'stroke',col);
+      setAttr(rangeText,'y',-r-12);
+      const txt=`${limit} ${orbUnits().units}`;if(rangeText.textContent!==txt)rangeText.textContent=txt;
     }
-    const routeTokens=[orbCasterToken,...orbState.queue.map(q=>q.target)].filter(Boolean);
-    sharedRoute.sync(routeTokens);
+    // Build markers only for live queued targets + current hover (no full-scene token loop or measurePath in draw!).
+    let mHtml='';
+    const seen=new Set();
+    for(let i=0;i<orbState.queue.length;i++){
+      const t=liveToken(orbState.queue[i].target);if(!t)continue;seen.add(t.id);
+      const p=point(t),edge=point({x:t.x+t.w,y:t.y+t.h}),size=Math.max(18,Math.round(Math.abs(edge.x-p.x)+5));
+      const px=Math.round(p.x),py=Math.round(p.y),isHover=planning&&t===orbState.hover;
+      const stroke=isHover&&orbState.hoverStatus&&!orbState.hoverStatus.allowed?'#d98981':'#dac597';
+      mHtml+=`<g><circle cx="${px}" cy="${py}" r="${size}" fill="none" stroke="${stroke}" stroke-width="${isHover?2:1}"/><text x="${px+size}" y="${py-size}" fill="#fff1cf" font-size="13" stroke="#202326" stroke-width="4" paint-order="stroke">${i+1}</text></g>`;
+    }
+    const hoverTok=liveToken(orbState.hover);
+    if(planning&&hoverTok&&!seen.has(hoverTok.id)){
+      const t=hoverTok,p=point(t),edge=point({x:t.x+t.w,y:t.y+t.h}),size=Math.max(18,Math.round(Math.abs(edge.x-p.x)+5));
+      const stroke=orbState.hoverStatus&&!orbState.hoverStatus.allowed?'#d98981':'#dac597';
+      mHtml+=`<g><circle cx="${Math.round(p.x)}" cy="${Math.round(p.y)}" r="${size}" fill="none" stroke="${stroke}" stroke-width="2"/></g>`;
+    }
+    if(mHtml!==lastMarkers){markersEl.innerHTML=mHtml;lastMarkers=mHtml;}
+    const routeTokens=[liveToken(orbCasterToken),...orbState.queue.map(q=>liveToken(q.target))].filter(Boolean);
+    if(planning)sharedRoute.sync(routeTokens);
     const points=routeTokens.map(point);
-    svg.querySelector('[data-route]').style.display=sharedRoute.visible?'none':'';
-    svg.querySelector('[data-route]').setAttribute('d',points.map((p,i)=>`${i?'L':'M'}${p.x} ${p.y}`).join(' '));
-    const path=svg.querySelector('[data-hover]');if(planning&&origin&&orbState.hover){const a=point(origin),b=point(orbState.hover);path.setAttribute('d',`M${a.x} ${a.y}L${b.x} ${b.y}`);}else path.setAttribute('d','');
-    frame=requestAnimationFrame(draw);
+    routeEl.style.display=sharedRoute.visible?'none':'';
+    setAttr(routeEl,'d',points.map((p,i)=>`${i?'L':'M'}${Math.round(p.x)} ${Math.round(p.y)}`).join(' '));
+    const liveOrigin=liveToken(origin);
+    if(planning&&liveOrigin&&hoverTok){const a=point(liveOrigin),b=point(hoverTok);setAttr(hoverEl,'d',`M${Math.round(a.x)} ${Math.round(a.y)}L${Math.round(b.x)} ${Math.round(b.y)}`);}
+    else setAttr(hoverEl,'d','');
   }
-  let cleanup;
-  function destroy(){if(cleanup)return cleanup;dead=true;releaseReady?.();cancelAnimationFrame(frame);svg.remove();cleanup=Promise.allSettled([sharedRoute.destroy(),enqueue(stop)]);return cleanup;}
-  frame=requestAnimationFrame(draw);
-  return {destroy,clear:()=>Promise.allSettled([sharedRoute.destroy(),enqueue(async()=>{effectToken=null;await stop();})]),refreshEffects:()=>enqueue(()=>hold(effectToken)),
+  function refresh(){if(!dead&&frame===null)frame=requestAnimationFrame(draw);}
+  const hooks=[['canvasPan',Hooks.on('canvasPan',refresh)],['updateToken',Hooks.on('updateToken',refresh)]];
+  window.addEventListener('resize',refresh);
+  function destroy(){
+    if(cleanup)return cleanup;
+    dead=true;if(frame!==null)cancelAnimationFrame(frame);svg.remove();
+    window.removeEventListener('resize',refresh);
+    for(const [ev,id] of hooks)Hooks.off(ev,id);
+    // Do NOT queue behind serial (which might hold an in-flight animation) — stop effects directly with bounded timeout.
+    cleanup=Promise.allSettled([sharedRoute.destroy(),stop()]);
+    return cleanup;
+  }
+  refresh();
+  return {refresh,destroy,clear:()=>Promise.allSettled([sharedRoute.destroy(),enqueue(async()=>{effectToken=null;await stop();})]),refreshEffects:()=>enqueue(()=>hold(effectToken)),
     fly:(a,b)=>enqueue(async()=>{
+      void sharedRoute.destroy();
       await stop();if(dead||!orbSceneReady())return;
       if(canAnimate()&&a&&b){const c=colors[orbState.type];const key=available([
         'jb2a.energy_strands.range.standard.grey.01',`jb2a.energy_strands.range.standard.${c}.01`,`jb2a.eldritch_blast.${c}`]);
-        if(key)await new Sequence().effect().file(key).tint(orbTypes[orbState.type].vfx).atLocation(a).stretchTo(b).fadeOut(150).play({local:!publicCast});
+        if(key)await orbWithTimeout(new Sequence().effect().file(key).tint(orbTypes[orbState.type].vfx).atLocation(a).stretchTo(b).fadeOut(150).play({local:!publicCast}),2500);
       }
       await hold(b);
     })};
 }
 
-// Sequencer installs the receiving code on every client; a macro's DOM is local.
-// Shapes need neither JB2A nor the animation toggle. Private casts stay local.
-function orbCreateSharedRoute(name,publicCast) {
-  let dead=false,signature='',revision=0,timer=null,serial=Promise.resolve();
-  let pending=[],visible=false,cleanup;
+// Non-blocking shared route preview via Sequencer vector polygons (0 <video>, zero createSequencerEffect deadlocks).
+function orbCreateSharedRoute(name,publicCast,onChange) {
+  let dead=false,signature='',revision=0,timer=null,visible=false,cleanup=null;
+  const setVisible=next=>{if(visible!==next){visible=next;onChange?.();}};
   const available=()=>publicCast&&game.modules.get('sequencer')?.active
     &&typeof Sequence!=='undefined'&&typeof Sequencer!=='undefined';
-  async function stop(){visible=false;if(typeof Sequencer!=='undefined')await Sequencer.EffectManager.endEffects({name,sceneId:orbScene});}
+  async function stop(){
+    setVisible(false);
+    if(typeof Sequencer!=='undefined')try{await orbWithTimeout(Sequencer.EffectManager.endEffects({name,sceneId:orbScene}),1000);}catch{}
+  }
   async function render(points,version){
     await stop();
     if(dead||version!==revision||!available()||!orbSceneReady()||points.length<2)return;
     const sequence=new Sequence();
     const effect=sequence.effect().atLocation({x:0,y:0}).aboveLighting()
       .persist(true,{persistTokenPrototype:false}).temporary().name(name);
-    // Scene-space quadrilaterals preserve an open route (no last-to-first edge).
     let segments=0;
     for(let i=1;i<points.length;i++){
       const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
       if(!length)continue;
-      const x=-dy/length*.75,y=dx/length*.75;
+      const x=-dy/length*.85,y=dx/length*.85;
       effect.shape('polygon',{points:[[a.x+x,a.y+y],[b.x+x,b.y+y],[b.x-x,b.y-y],[a.x-x,a.y-y]],
         fillColor:'#d8c899',fillAlpha:.65,lineSize:0});
       segments++;
     }
     if(!segments)return;
-    // Persistent play() resolves at the END, so wait only for effect creation.
-    await new Promise(resolve=>{
-      let hook,settled=false;
-      const ready=created=>{
-        if(settled)return;settled=true;Hooks.off('createSequencerEffect',hook);
-        visible=!!created?.shouldPlayVisible&&!dead&&version===revision;resolve();
-      };
-      hook=Hooks.on('createSequencerEffect',created=>{if(created.data?.name===name)ready(created);});
-      try {Promise.resolve(sequence.play({local:false})).then(()=>ready(),error=>{console.warn('Chromatic Orb | Shared route',error);ready();});}
-      catch(error){console.warn('Chromatic Orb | Shared route',error);ready();}
-    });
-    // Cancellation/undo may happen while Sequencer is initializing the effect.
-    if(dead||version!==revision)await stop();
+    // Fire-and-forget persistent play() — never await createSequencerEffect or effect lifetime!
+    setVisible(true);
+    try{Promise.resolve(sequence.play({local:false})).catch(error=>{setVisible(false);console.warn('Chromatic Orb | Shared route',error);});}catch(error){setVisible(false);console.warn('Chromatic Orb | Shared route',error);}
   }
   function sync(tokens){
     if(dead)return;
     const points=available()?tokens.filter(t=>canvas.tokens.get(t.id)&&t.isVisible)
       .map(t=>({x:Math.round(t.center.x),y:Math.round(t.center.y)})):[];
     const next=JSON.stringify(points);if(next===signature)return;
-    signature=next;pending=points;revision++;
-    // Coalesce rapid target changes/movement without sending on every frame.
-    if(timer!==null)return;
-    timer=setTimeout(()=>{
-      timer=null;const points=pending,version=revision;
-      serial=serial.then(()=>render(points,version)).catch(error=>console.warn('Chromatic Orb | Shared route',error));
-    },100);
+    signature=next;revision++;
+    clearTimeout(timer);
+    const ver=revision;
+    timer=setTimeout(()=>{timer=null;void render(points,ver);},120);
   }
   return {sync,get visible(){return visible;},destroy(){
-    if(cleanup)return cleanup;dead=true;revision++;clearTimeout(timer);
-    cleanup=serial.then(stop).catch(error=>console.warn('Chromatic Orb | Route cleanup',error));return cleanup;
+    if(cleanup)return cleanup;
+    dead=true;revision++;clearTimeout(timer);
+    cleanup=stop();return cleanup;
   }};
 }

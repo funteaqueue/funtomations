@@ -11,7 +11,7 @@
 ## Файли
 
 - [SKILL.md — основні інструкції](SKILL.md)
-- [Chromatic Orb v3.1 — приклад](assets/chromatic-orb.js)
+- [Chromatic Orb v3.4 — приклад](assets/chromatic-orb.js)
 - [API Fantik’s Automations](references/fantik-automations.md)
 - [Продуктивність і аудит макроса](references/performance-and-audit.md)
 - [Які приклади використовувати](references/examples.md)

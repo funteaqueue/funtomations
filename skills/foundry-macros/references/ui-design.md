@@ -12,7 +12,7 @@ User-approved default, 2026-11-02. Apply this visual and interaction language to
 
 ## Reference and scope
 
-Use [../assets/chromatic-orb.js](../assets/chromatic-orb.js) as the concrete example. The supplied v3.1 example includes a shared target-queue route and step-by-step rolls in one card: native Apply integration, chromatic artwork, elemental JB2A tint, formula tooltips, remembered element, and a real aiming mouse cursor. It works with the existing Fantik Automations API 4 integration; custom API 5 damage/healing buttons are not the chosen design.
+Use [../assets/chromatic-orb.js](../assets/chromatic-orb.js) as the concrete example. The supplied v3.4 example includes a non-blocking shared target-queue route, event-driven overlay (0 idle rAF), concurrent non-interactive DSN rolls, compact world flags, and step-by-step rolls in one card: native Apply integration, chromatic artwork, elemental JB2A tint, formula tooltips, remembered element, and a real aiming mouse cursor. It works with the existing Fantik Automations API 4 integration; custom API 5 damage/healing buttons are not the chosen design.
 
 Relevant functions:
 

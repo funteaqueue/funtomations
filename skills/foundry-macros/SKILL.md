@@ -16,7 +16,7 @@ Direct source links for web readers:
 - [UI and interaction](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/references/ui-design.md)
 - [Module API and limitations](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/references/fantik-automations.md)
 - [Example selection](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/references/examples.md)
-- [Chromatic Orb v3.1 source](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/assets/chromatic-orb.js)
+- [Chromatic Orb v3.4 source](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/assets/chromatic-orb.js)
 - [Implementation details](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/references/implementation.md)
 - [Dice So Nice lifecycle](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/references/dice-lifecycle.md)
 - [Performance and subagent audit](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/references/performance-and-audit.md)
