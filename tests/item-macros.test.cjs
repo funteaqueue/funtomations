@@ -7,7 +7,7 @@ const source = fs.readFileSync(path.join(__dirname, '../scripts/framework/item-m
     .replace(/^import .*;\r?\n/gm, '').replace(/\bexport /g, '');
 const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
 
-function setup() {
+function setup({midi=false}={}) {
     const f = {notices:[], native:[], executions:[], writes:[], hooks:new Map(), listeners:new Map(), items:new Map(), dialogs:[]};
     class Item {
         constructor(type = 'spell') {
@@ -50,6 +50,23 @@ function setup() {
         CONFIG:{Item:{documentClass:Item},Macro:{documentClass:Macro}},CONST:{DOCUMENT_OWNERSHIP_LEVELS:{OWNER:3}},
         Hooks:{on:(key,fn)=>f.hooks.set(key,fn)},document:{addEventListener:(key,fn)=>f.listeners.set(key,fn)},
         fromUuid:async uuid=>f.items.get(uuid),ui:{notifications:{warn:m=>f.notices.push(m),error:m=>f.notices.push(m)}}};
+    if (midi) {
+        f.MidiAttack = class {
+            constructor(item) { this.item=item; }
+            use(...args) { f.native.push({activity:this,args});return 'midi-result'; }
+        };
+        context.game.modules=new Map([['midi-qol',{active:true}]]);
+        context.CONFIG.DND5E={activityTypes:{attack:{documentClass:f.MidiAttack}}};
+        f.registrations=[];
+        context.libWrapper={register(id,key,wrapper,kind){
+            assert.equal(id,'fantik-automations');
+            assert.equal(kind,'MIXED');
+            f.registrations.push(key);
+            const proto=key.split('.').slice(0,-1).reduce((obj,name)=>obj[name],context);
+            const next=proto.use;
+            proto.use=function(...args){return wrapper.call(this,next.bind(this),...args);};
+        }};
+    }
     vm.runInNewContext(source+'\nglobalThis.api={itemMacroState,validateItemMacro,saveItemMacro,openItemMacroEditor,executeItemMacro,interceptItemMacroActivity,installItemMacroUseWrapper,initItemMacros};',context);
     Object.assign(f,context.api,{Item});
     f.initItemMacros();f.installItemMacroUseWrapper();
@@ -84,6 +101,27 @@ test('enabled replacement runs once before native dialogs or resource use, prese
     const {scope,data}=f.executions[0];
     assert.equal(scope.item,item);assert.equal(scope.itemActor,item.actor);assert.equal(scope.actor,f.character);
     assert.equal(scope.event,event);assert.equal(scope.token.id,'own-token');assert.equal(data.ownership.player,3);
+});
+
+test('Midi attack dispatch reaches the macro once before target splitting and leaves ordinary uses alone',async()=>{
+    const f=setup({midi:true}),item=new f.Item(),activity=new f.MidiAttack(item);
+    f.installItemMacroUseWrapper();
+    assert.equal(f.registrations.length,2);
+    const event={altKey:true},args=[{event,midiOptions:{targetsToUse:new Set(['a','b'])}},{configure:true},{}];
+    item.flag={enabled:true,command:'item.ran=(item.ran ?? 0)+1;'};
+    await activity.use(...args);
+    assert.equal(item.ran,1);
+    assert.equal(f.executions[0].scope.activity,activity);
+    assert.equal(f.executions[0].scope.event,event);
+    await item.use(...args);
+    assert.equal(item.ran,2);
+    assert.equal(f.native.length,0);
+    item.flag.enabled=false;
+    assert.equal(activity.use(...args),'midi-result');
+    assert.equal(f.native[0].activity,activity);
+    assert.deepEqual(f.native[0].args,args);
+    assert.equal(item.use(...args),'native-result');
+    assert.equal(f.executions.length,2);
 });
 
 test('direct activity use cancels synchronously, then runs its replacement locally',async()=>{

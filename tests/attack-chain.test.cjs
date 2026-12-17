@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
+const {isRollEvaluated}=require('../scripts/framework/macro-dice.js');
 const source=fs.readFileSync(path.join(__dirname,'../scripts/framework/spell-cards.js'),'utf8').replace(/^import .*;\r?\n/gm,'').replace(/\bexport /g,'');
 function setup(){
  const f={reads:0,applies:[],writes:[],errors:[],failWrite:false,failApply:false};
@@ -14,7 +15,7 @@ function setup(){
   flags:{'fantik-automations':{spellCard:{version:3,attacks:entries,active:'second'}}},
   getFlag(ns,key){return this.flags[ns]?.[key];},async update(changes){if(f.failWrite)throw Error('write');f.writes.push(changes);for(const[k,v]of Object.entries(changes)){let obj=this;const parts=k.split('.');for(const p of parts.slice(0,-1))obj=obj[p]??={};obj[parts.at(-1)]=v;}return this;}};
  const tokens=Object.fromEntries(['a','b'].map(id=>['Scene.s.Token.'+id,{documentName:'Token',actor:{uuid:'Actor.'+id,isOwner:true,system:{attributes:{ac:{value:17}}},async applyDamage(damage,options){f.applies.push({id,damage,options});if(f.deferApply)await f.deferApply;if(f.failApply)throw Error('apply');}}}]));
- const context={console:{error(){},warn(){}},Set,CONFIG:{Dice:{DamageRoll}},MODULE_ID:'fantik-automations',game:{user:{id:'gm',isGM:true},users:{activeGM:{id:'gm'}}},
+ const context={isRollEvaluated,console:{error(){},warn(){}},Set,CONFIG:{Dice:{DamageRoll}},MODULE_ID:'fantik-automations',game:{user:{id:'gm',isGM:true},users:{activeGM:{id:'gm'}}},
   fromUuidSync:id=>{f.reads++;return tokens[id];},ui:{notifications:{warn:m=>f.errors.push(m),error:m=>f.errors.push(m)}}};
  vm.runInNewContext(source+';globalThis.api={applyRecordedAttack,recordedAttackHint};',context);
  return{f,message,entries,tokens,context,...context.api};
@@ -40,8 +41,19 @@ test('one exact row applies native typed damage, not attack or chain totals',asy
  const t=setup();assert.equal(await t.applyRecordedAttack(t.message,{entryId:'second',kind:'damage'}),true);
  const call=t.f.applies[0];assert.equal(call.id,'b');assert.equal(call.damage[0].value,7);assert.equal(call.damage[0].type,'cold');
  assert(call.damage[0].properties.has('mgc'));assert.equal(call.options.origin,t.message);assert.equal(call.options.isDelta,true);
+ assert.equal(call.options.fantikEntryId,'second');
  assert.equal(t.message.getFlag('fantik-automations','attackApplications').second.state,'done');
  assert.equal(await t.applyRecordedAttack(t.message,{entryId:'second',kind:'healing'}),false);assert.equal(t.f.applies.length,1);
+});
+test('card actions restrict manual API use too, including read-only cards',async()=>{
+ const t=setup(), card=t.message.flags['fantik-automations'].spellCard;
+ for(const [buttons,kind] of [[['damage'],'healing'],[['healing'],'damage'],[[],'damage'],[[],'healing'],[null,'damage']]){
+  card.buttons=buttons;
+  assert.equal(await t.applyRecordedAttack(t.message,{entryId:'first',kind}),false);
+ }
+ assert.equal(t.f.applies.length,0);assert.equal(t.f.writes.length,0);
+ card.buttons=['damage'];
+ assert.equal(await t.applyRecordedAttack(t.message,{entryId:'first',kind:'damage'}),true);
 });
 test('healing uses native healing type and the same roll amount',async()=>{
  const t=setup();await t.applyRecordedAttack(t.message,{entryId:'first',kind:'healing'});

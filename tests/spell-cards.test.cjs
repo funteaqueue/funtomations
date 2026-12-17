@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const {isRollEvaluated} = require('../scripts/framework/macro-dice.js');
 const source = fs.readFileSync(path.join(__dirname, '../scripts/framework/spell-cards.js'), 'utf8')
     .replace(/^import .*;\r?\n/gm, '').replace(/\bexport /g, '');
 
@@ -12,13 +13,13 @@ function setup(version = '6.0.3') {
         ['gm', {id:'gm', active:true, isGM:true, viewedScene:'scene', character:{uuid:'Actor.caster'}}],
         ['gm2', {id:'gm2', active:true, isGM:true}]
     ]);
-    const fixture = {gm:'gm', hp:18, max:30, reads:0, sent:[], clients:[], drop:false, notices:[]};
+    const fixture = {gm:'gm', hp:18, max:30, ac:16, reads:0, sent:[], clients:[], drop:false, notices:[]};
     const token = {documentName:'Token', parent:{id:'scene'}, hidden:false,
-        actor:{system:{attributes:{get hp(){fixture.reads++;return {value:fixture.hp,max:fixture.max};}}}}};
+        actor:{system:{attributes:{get hp(){fixture.reads++;return {value:fixture.hp,max:fixture.max};}, get ac(){return {value:fixture.ac};}}}}};
     const create = id => {
         const handlers = new Map(), timers = new Map();let nextTimer = 0;
         const context = {
-            console, AbortController, MODULE_ID:'fantik-automations',
+            console, AbortController, isRollEvaluated, MODULE_ID:'fantik-automations',
             game:{system:{version}, user:users.get(id), users:{get:key=>users.get(key), get activeGM(){return users.get(fixture.gm);}}},
             foundry:{utils:{randomID:()=>`${id}-${Math.random()}`}},
             fromUuidSync:uuid=>uuid==='Scene.scene.Token.target'?token:null,
@@ -34,7 +35,7 @@ function setup(version = '6.0.3') {
                 }
             }
         };
-        vm.runInNewContext(source+'\nglobalThis.api={initSpellCards,getWounded,renderSpellCard,rollRecordedSave,buildCardData,createCard};', context);
+        vm.runInNewContext(source+'\nglobalThis.api={initSpellCards,getWounded,checkHits,renderSpellCard,rollRecordedSave,buildCardData,createCard,toggleInteractiveHit};', context);
         const client = {id,handlers,timers,context,...context.api};fixture.clients.push(client);client.initSpellCards();return client;
     };
     fixture.player=create('player');fixture.master=create('gm');fixture.other=create('gm2');
@@ -217,7 +218,7 @@ test('targetless/card-only publication needs no caster, scene, item or Dice So N
 test('publication waits for dice, preserves blind viewers and never rerolls',async()=>{
     const {api,ctx,created}=publicationFixture();let finish;const shown=[];
     ctx.game.dice3d={showForRoll:(...args)=>{shown.push(args);return new Promise(resolve=>finish=resolve);}};
-    const roll={evaluated:true,dice:[],evaluate(){throw Error('No reroll');}};
+    const roll={_evaluated:true,dice:[],evaluate(){throw Error('No reroll');}};
     const pending=api.createCard({content:'Damage',damageRolls:[roll],rollMode:'blindroll'});
     assert.equal(created.length,0);assert.equal(shown.length,1);
     assert.deepEqual(Array.from(shown[0][3]),['gm']);assert.equal(shown[0][4],true);
@@ -242,4 +243,77 @@ test('default card breakdown keeps discarded and extra damage dice visible and e
     assert.match(data.content,/&lt;bonus&gt;/);assert.match(data.content,/line-through[^>]*>2<\/span>/);
     assert.match(data.content,/>6<\/span>/);assert.match(data.content,/d4: <span>1<\/span>/);
     assert.equal(data.rolls[0],roll);
+});
+
+test('checkHits returns only boolean hits without leaking AC; nat 20 hits, nat 1 misses, hidden returns null', async()=>{
+    const f=setup();
+    f.fixture.ac=16;
+    const res=await f.player.checkHits({
+        actorUuid:'Actor.caster', sceneId:'scene',
+        attacks:[
+            {targetUuid:'Scene.scene.Token.target', total:16, natural:9, critical:false},
+            {targetUuid:'Scene.scene.Token.target', total:15, natural:8, critical:false},
+            {targetUuid:'Scene.scene.Token.target', total:25, natural:1, critical:false},
+            {targetUuid:'Scene.scene.Token.target', total:10, natural:20, critical:true}
+        ]
+    });
+    assert.deepEqual(res, [true, false, false, true]);
+    const responses=f.fixture.sent.filter(x=>x.event==='spellCards.hitsResponse');
+    assert.equal(responses.length, 1);
+    assert.deepEqual(Object.keys(responses[0].payload).sort(), ['gm','hits','id','recipient']);
+    // Hidden token returns null to non-GM
+    f.token.hidden=true;
+    const hiddenRes=await f.player.checkHits({
+        actorUuid:'Actor.caster', sceneId:'scene',
+        attacks:[{targetUuid:'Scene.scene.Token.target', total:18, natural:11, critical:false}]
+    });
+    assert.deepEqual(hiddenRes, [null]);
+    // GM checks directly without broadcasting
+    f.token.hidden=false;
+    const beforeSent=f.fixture.sent.length;
+    const gmRes=await f.master.checkHits({
+        actorUuid:'Actor.caster', sceneId:'scene',
+        attacks:[{targetUuid:'Scene.scene.Token.target', total:16, natural:9, critical:false}]
+    });
+    assert.deepEqual(gmRes, [true]);
+    assert.equal(f.fixture.sent.length, beforeSent);
+});
+
+test('toggleInteractiveHit flips hit state, rebuilds rolls with only hits + onFirstHit, and fires hook', async()=>{
+    const f=setup();
+    const updates=[];
+    const hookCalls=[];
+    f.master.context.CONFIG={Dice:{DamageRoll:{fromData:d=>({...d, hydrated:true})}}};
+    f.master.context.Hooks.callAll=(name,...args)=>hookCalls.push([name,...args]);
+    const config={
+        version:2, damage:true, targets:[{token:'Scene.scene.Token.target',actor:'Actor.enemy'}],
+        interactiveHits:{
+            entries:[
+                {id:'r1', hit:true, total:8, roll:{formula:'2d6', total:8}},
+                {id:'r2', hit:true, total:6, roll:{formula:'2d6', total:6}}
+            ],
+            onFirstHit:{id:'burst', total:3, includeInSum:true, roll:{formula:'1d4', total:3}}
+        }
+    };
+    const msg={
+        id:'m1', isContentVisible:true, system:{targets:config.targets},
+        getFlag:(ns,k)=>ns==='fantik-automations'&&k==='spellCard'?config:null,
+        update:async patch=>{
+            updates.push(patch);
+            config.interactiveHits.entries=patch['flags.fantik-automations.spellCard.interactiveHits.entries'];
+        }
+    };
+    // Toggle r1 off -> only r2 + burst remain
+    await f.master.toggleInteractiveHit(msg, 'r1');
+    assert.equal(updates.length, 1);
+    assert.equal(updates[0].rolls.length, 2);
+    assert.equal(updates[0].rolls[0].total, 6);
+    assert.equal(updates[0].rolls[1].total, 3);
+    assert.equal(hookCalls.length, 1);
+    assert.equal(hookCalls[0][0], 'fantikAutomations.attackHitsChanged');
+    assert.equal(hookCalls[0][2].hitCount, 1);
+    // Toggle r2 off too -> 0 hits, so burst is also excluded!
+    await f.master.toggleInteractiveHit(msg, 'r2');
+    assert.equal(updates[1].rolls.length, 0);
+    assert.equal(hookCalls[1][2].hitCount, 0);
 });

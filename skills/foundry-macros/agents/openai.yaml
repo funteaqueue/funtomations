@@ -1,4 +1,4 @@
 interface:
   display_name: "Foundry-макроси"
-  short_description: "Макроси у погодженому стилі Chromatic Orb"
-  default_prompt: "Використай $foundry-macros, щоб створити або вдосконалити макрос Foundry у погодженому стилі Chromatic Orb: компактна панель, приціл-курсор, картка з підказками кубиків і JB2A."
+  short_description: "Макроси Foundry 14 з API Fantik або без модуля"
+  default_prompt: "Використай $foundry-macros, щоб створити Script Macro для Foundry 14 і dnd5e 6.x з компактним українським інтерфейсом без залежності від Midi-QOL."

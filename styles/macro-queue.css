@@ -1,0 +1,101 @@
+.fantik-queue {
+    position:fixed; z-index:10000; left:50%; bottom:min(12vh,96px); transform:translateX(-50%);
+    width:min(390px,calc(100vw - 16px)); max-height:86vh; overflow:auto; display:grid; gap:9px;
+    padding:13px; border:1px solid #64787c; border-radius:10px; box-shadow:0 12px 40px #0008;
+    font:12px/1.4 sans-serif; color:#f4f2ec; background:#1c2226fa; pointer-events:auto;
+}
+.fantik-queue, .fantik-queue * { box-sizing:border-box; }
+.fantik-queue [hidden] { display:none!important; }
+.fantik-queue :is(header,footer,div) { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.fantik-queue [data-drag] { font:19px/1.2 Georgia,serif; cursor:move; user-select:none; touch-action:none; flex:1; overflow-wrap:anywhere; }
+.fantik-queue :is(button,input,select) {
+    min-width:0; width:auto; height:30px; margin:0; padding:4px 8px; border:1px solid #566369;
+    background:#293136; color:#f4f2ec; font:12px/1.3 sans-serif; border-radius:5px; box-shadow:none;
+}
+.fantik-queue option { background:#293136; color:#f4f2ec; }
+.fantik-queue button { cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; }
+.fantik-queue button:disabled { opacity:.55; cursor:default; }
+.fantik-queue button:hover, .fantik-queue :focus-visible { outline:1px solid #97dbd3; }
+.fantik-queue [aria-pressed=true], .fantik-queue [data-start] { color:#152425; background:#97dbd3; }
+.fantik-queue [role=switch] { padding:0; font-size:11px; border:0; background:none; }
+.fantik-queue [role=switch]::before { content:''; width:25px; height:14px; border-radius:8px; background:radial-gradient(circle at 7px,#ddd 5px,transparent 6px),#505b61; }
+.fantik-queue [aria-checked=true]::before { background:radial-gradient(circle at 18px,#fff 5px,transparent 6px),#36877c; }
+.fantik-queue footer { border-top:1px solid #455054; padding-top:9px; }
+.fantik-queue footer button, .fantik-queue [data-mode], .fantik-queue label { flex:1 0 auto; }
+.fantik-queue label { display:grid; gap:3px; font-size:11px; color:#c2d0d4; }
+.fantik-queue [data-bonus], .fantik-queue [data-formula] { width:100%; }
+.fantik-queue [data-hint], .fantik-queue [data-counter] { color:#a9e8df; font-size:11px; }
+.fantik-queue-aim { cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' fill='none'%3E%3Cg stroke='%23152425' stroke-width='4'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 1v10m0 10v10M1 16h10m10 0h10'/%3E%3C/g%3E%3Cg stroke='%2397dbd3' stroke-width='1.6'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 1v10m0 10v10M1 16h10m10 0h10'/%3E%3C/g%3E%3C/svg%3E") 16 16,crosshair!important; }
+.fantik-queue-overlay { position:fixed; inset:0; width:100vw; height:100vh; z-index:9998; pointer-events:none; }
+/* A single surface for rolls and GM actions, including an illustrated macro's own frame. */
+.fantik-chain {
+    --fa-rule: #fad9af26;
+    --fa-accent: #edc587;
+    padding:11px; background:#211e1b; color:#f3e8d8; border-radius:8px;
+    border:1px solid #665342; font:12px/1.4 sans-serif; font-variant-numeric:tabular-nums;
+}
+.fantik-chain.fantik-illustrated {
+    --fa-accent:#ffba76;
+    padding:0; background:none; border:0;
+}
+.fantik-chain.fantik-illustrated > div:first-child > img {
+    height:36px !important; margin:1px auto 2px;
+    background:linear-gradient(90deg,transparent,#d78a4540 25%,transparent 41% 59%,#d78a4540 75%,transparent) center / 100% 1px no-repeat;
+}
+.fantik-chain header { display:flex; align-items:center; justify-content:space-between; gap:6px; font:17px/1.25 Georgia,serif; overflow-wrap:anywhere; }
+.fantik-chain small { font:11px/1.2 sans-serif; color:var(--fa-accent); }
+.fantik-chain .fantik-target { margin-top:6px; }
+.fantik-chain .fantik-target-name {
+    display:flex; align-items:center; justify-content:space-between; gap:5px;
+    margin-bottom:3px; color:#ffefda; font:600 13px/1.35 sans-serif; overflow-wrap:anywhere;
+}
+.fantik-chain .fantik-selected-total { flex:none; color:#cfbda7; font:12px/1.3 sans-serif; }
+.fantik-chain .fantik-row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; padding:3px 0; }
+.fantik-chain .fantik-row > span { flex:1; min-width:50px; overflow-wrap:anywhere; }
+.fantik-chain .fantik-row a {
+    display:inline-flex; gap:4px; align-items:center; background:none; border:0; padding:0;
+    font:bold 15px/1.3 sans-serif; text-decoration:none; box-shadow:none;
+}
+.fantik-chain .fantik-row a:hover { text-decoration:underline; }
+.fantik-chain .fantik-row a i { font-size:13px; }
+.fantik-chain .fantik-target .fantik-row > span { flex:0 0 21px; min-width:0; color:#c4ab94; font-size:11px; }
+.fantik-chain .fantik-target .fantik-row a { flex:1 0 auto; }
+.fantik-chain [data-outcome] { cursor:pointer; --result-color:#d7c9bb; }
+.fantik-chain [data-outcome=hit] { --result-color:#a1e4b6; }
+.fantik-chain [data-outcome=critical] { --result-color:#ffcf72; }
+.fantik-chain [data-outcome=miss] { --result-color:#ffa197; }
+.fantik-chain [data-outcome=miss] a:last-of-type { opacity:.65; text-decoration:line-through; }
+.fantik-chain [data-outcome=done] { cursor:default; }
+.fantik-chain [data-outcome=done] a { opacity:.65; }
+.fantik-chain button.fantik-hit-choice, .fantik-chain .fantik-hit-actions button {
+    display:inline-flex; align-items:center; justify-content:center; gap:5px;
+    height:auto; min-width:0; margin:0; padding:0 5px; border-radius:5px; border:1px solid transparent;
+    cursor:pointer; box-shadow:none; text-shadow:none; text-transform:none; letter-spacing:normal;
+    font:600 12px/1.25 sans-serif; white-space:nowrap;
+}
+.fantik-chain button.fantik-hit-choice {
+    flex:none; width:78px; min-height:26px; margin-left:auto; color:var(--result-color);
+    background:color-mix(in srgb, var(--result-color) 9%, transparent);
+}
+.fantik-chain .fantik-hit-choice > span { font:700 17px/1 sans-serif; }
+.fantik-chain [data-outcome=miss] .fantik-hit-choice > span { font-size:20px; }
+.fantik-chain .fantik-hit-choice > strong { font:600 11px/1.2 sans-serif; }
+.fantik-chain [data-outcome]:hover button.fantik-hit-choice:enabled { border-color:var(--result-color); }
+.fantik-chain button:focus-visible { outline:2px solid #ffe2b2; outline-offset:1px; }
+.fantik-chain .fantik-hit-actions:not([hidden]) {
+    display:flex; gap:7px; border-top:1px solid var(--fa-rule); padding-top:9px; margin-top:6px;
+}
+.fantik-chain .fantik-hit-actions button {
+    flex:1; min-height:31px; color:#f2dfca; background:#ffffff08; border-color:#e9c09150;
+}
+.fantik-chain .fantik-hit-actions button[data-kind=damage] {
+    flex:1.24; color:#311b0e; background:var(--fa-accent); border-color:transparent;
+}
+.fantik-chain .fantik-hit-actions button b { font-size:14px; }
+.fantik-chain .fantik-hit-actions button i { font-size:12px; }
+.fantik-chain .fantik-hit-actions button[data-kind=healing] i { color:#a8d8bb; }
+.fantik-chain .fantik-hit-actions button:enabled:hover { filter:brightness(1.12); border-color:#ffe2b2; }
+.fantik-chain button:disabled { cursor:default; }
+.fantik-chain .fantik-hit-actions button:disabled { opacity:.55; }
+.fantik-chain [data-fantik-chain-controls] > select[hidden],
+.fantik-chain .fantik-hit-actions[hidden] { display:none; }

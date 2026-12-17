@@ -3,6 +3,7 @@ const source=fs.readFileSync(path.join(__dirname,'../scripts/framework/alternati
 function setup(){let seq=0;const hooks=new Map();const actor={id:'a',uuid:'Actor.a',name:'Hero',isOwner:true,img:'portrait.png',prototypeToken:{texture:{src:'prototype.png'}},flag:null,getFlag(){return this.flag;},async setFlag(ns,k,v){this.flag=structuredClone(v);}};
 const tokens=['t1','t2'].map(id=>({id,actorId:'a',actor,parent:{id:'scene'},isOwner:true,name:id,texture:{src:id+'.png',scaleX:1.2},updates:[],async update(data){this.updates.push(data);this.texture.src=data['texture.src'];}}));
 const root={MODULE_ID:'fantik-automations',console,AbortController,game:{modules:new Map(),actors:new Map([['a',actor]])},canvas:{scene:{id:'scene',tokens:{contents:tokens,get:id=>tokens.find(t=>t.id===id)}}},foundry:{utils:{deepClone:structuredClone,randomID:()=>`i${++seq}`},applications:{api:{ApplicationV2:class{constructor(o){this.options=o;}},HandlebarsApplicationMixin:c=>c},instances:new Map()}},Hooks:{on:(key,fn)=>hooks.set(key,fn)},ui:{notifications:{error(){},warn(){}}}};
+root.CONST={VIDEO_FILE_EXTENSIONS:{webm:'video/webm',mp4:'video/mp4'}};
 vm.runInNewContext(source+';globalThis.api={galleryImages,libraryActor,tokenImages,saveTokenImage,deleteTokenImage,applyTokenImage,AlternativeTokensApp,initAlternativeTokens,quickUploadAvailable,openAlternativeQuickUpload,installAlternativeTokenHUD};',root);return{root,actor,tokens,hooks,api:root.api};}
 test('apply changes exactly one scene texture, preserves original and leaves actor artwork/prototype/scales alone',async()=>{
  const{api,actor,tokens}=setup();await api.saveTokenImage(actor,{name:'Wolf',src:'wolf.webp'});await api.applyTokenImage(actor,tokens[0],api.tokenImages(actor)[0].id);
@@ -62,4 +63,46 @@ test('standard prototype image is first, live, deduplicated and protected',async
  await assert.rejects(api.deleteTokenImage(actor,images[0].id));await assert.rejects(api.saveTokenImage(actor,{id:images[0].id,name:'X',src:'x.png'}));
  actor.prototypeToken.texture.src='new-default.png';images=api.galleryImages(actor);assert.equal(images[0].src,'new-default.png');
  await api.applyTokenImage(actor,tokens[0],images[0].id);assert.equal(tokens[0].texture.src,'new-default.png');assert.equal(tokens[1].texture.src,'t2.png');
+});
+
+test('WebM from the native file picker previews, saves, and applies to one scene token', async () => {
+    const {api, actor, tokens, root} = setup();
+    const src = 'tokens/Spirit.WEBM?revision=2#preview';
+    const app = new api.AlternativeTokensApp(actor, tokens[0]);
+    app.editor = {name: 'Spirit', src: ''};
+    app.rendered = true;
+    app.render = () => {};
+    root.foundry.applications.api.ApplicationV2.prototype._onRender = () => {};
+
+    let browse;
+    app.element = {
+        querySelectorAll: selector => selector === '[data-browse]' ? [{
+            addEventListener: (_event, handler) => { browse = handler; }
+        }] : [],
+        querySelector: selector => ({value: selector.includes('imageName') ? 'Spirit' : ''})
+    };
+    let picker;
+    root.foundry.applications.apps = {FilePicker: {implementation: class {
+        constructor(options) { picker = options; }
+        render() {}
+    }}};
+    app._onRender({}, {});
+    browse();
+    assert.equal(picker.type, 'imagevideo');
+    picker.callback(src);
+    assert.equal((await app._prepareContext()).editor.video, true);
+
+    await api.saveTokenImage(actor, app.editor);
+    const firstContext = await app._prepareContext();
+    assert.equal(firstContext.images[0].video, false);
+    const entry = firstContext.images.find(image => image.src === src);
+    assert.equal(entry.video, true);
+    await api.applyTokenImage(actor, tokens[0], entry.id);
+    const appliedContext = await app._prepareContext();
+    assert.equal(appliedContext.currentVideo, true);
+    assert.equal(appliedContext.images.find(image => image.id === entry.id).active, true);
+    assert.deepEqual(Object.keys(tokens[0].updates[0]), ['texture.src']);
+    assert.equal(tokens[0].texture.src, src);
+    assert.equal(tokens[1].updates.length, 0);
+    assert.equal(actor.prototypeToken.texture.src, 'prototype.png');
 });

@@ -434,7 +434,7 @@ li.context-item.fantik-automations-manage-item {
 .fantik-alternative-tokens .fat-tile { min-width:0; position:relative; }
 .fantik-alternative-tokens .fat-image { position:relative; display:flex; flex-direction:column; width:100%; height:auto; gap:0; padding:0; overflow:hidden; text-align:left; }
 .fantik-alternative-tokens .fat-thumbnail { display:grid; place-items:center; width:100%; height:112px; padding:9px; background:radial-gradient(circle,#39414a66,transparent); }
-.fantik-alternative-tokens .fat-thumbnail img { width:100%; height:94px; object-fit:contain; border:0; }
+.fantik-alternative-tokens .fat-thumbnail :is(img,video) { width:100%; height:94px; object-fit:contain; border:0; }
 .fantik-alternative-tokens .fat-image-name { width:100%; padding:8px 9px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; background:#ffffff04; }
 .fantik-alternative-tokens .fat-image.is-active { border-color:#68b69c; box-shadow:0 0 0 1px #68b69c44; }
 .fantik-alternative-tokens .fat-image > i { position:absolute; top:7px; right:7px; color:#a8e5ce; background:#213b32; border-radius:50%; padding:5px; font-size:10px; }
@@ -444,11 +444,11 @@ li.context-item.fantik-automations-manage-item {
 .fantik-alternative-tokens .fat-editor { display:grid; gap:10px; }
 .fantik-alternative-tokens input,.fantik-alternative-tokens select { background:var(--fat-panel); color:#e9edf1; border:1px solid var(--fat-line); border-radius:7px; height:36px; padding:6px 10px; font:inherit; }
 .fantik-alternative-tokens .fat-draft-preview { display:grid; place-items:center; height:130px; background:var(--fat-panel); border:1px dashed #ffffff25; border-radius:10px; }
-.fantik-alternative-tokens .fat-draft-preview img { max-width:100%; height:110px; object-fit:contain; border:0; }
+.fantik-alternative-tokens .fat-draft-preview :is(img,video) { max-width:100%; height:110px; object-fit:contain; border:0; }
 .fantik-alternative-tokens .fat-draft-preview > i { font-size:32px; color:#8593a2; }
 .fantik-alternative-tokens .fat-empty { display:flex; align-items:center; flex-direction:column; gap:14px; padding:20px 10px; background:linear-gradient(150deg,#ffffff05,transparent); border:1px dashed #ffffff1c; border-radius:12px; }
 .fantik-alternative-tokens .fat-current-preview { width:96px; height:96px; display:grid; place-items:center; background:#ffffff05; border-radius:50%; }
-.fantik-alternative-tokens .fat-current-preview img { width:84px; height:84px; object-fit:contain; border:0; }
+.fantik-alternative-tokens .fat-current-preview :is(img,video) { width:84px; height:84px; object-fit:contain; border:0; }
 .fantik-alternative-tokens .fat-current-preview > i { font-size:30px; color:#8593a2; }
 .fantik-alternative-tokens .fat-empty strong { font-size:14px; font-weight:500; }
 .fantik-alternative-tokens .fat-footer { display:flex; gap:8px; flex-wrap:wrap; }
@@ -462,3 +462,22 @@ li.context-item.fantik-automations-manage-item {
 .fantik-alternative-tokens .fat-path-row button { width:36px; height:36px; padding:0; display:grid; place-items:center; }
 .fantik-alternative-tokens .fat-body button.fat-quick-upload { background:var(--fqu-accent,#e94560); border-color:transparent; color:#fff; }
 .fantik-alternative-tokens .fat-body button.fat-quick-upload:hover { background:#ff5e78; }
+
+.fantik-epic-choices {
+  margin: 6px 1px 10px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-inline-start: 3px solid #9876c9;
+  background: rgba(141, 106, 180, .075);
+  border-radius: 5px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 6px;
+}
+.fantik-epic-choices .fantik-el-head {font-size: 1.1em}
+.fantik-epic-choices .fantik-el-row {display:flex; gap:5px; align-items:center; margin-top:4px}
+.fantik-epic-choices select {min-width:0; flex:1; width:100%}
+.fantik-epic-choices button {width:auto; flex:none}
+.fantik-epic-choices .fantik-el-text:not(:empty) {margin-top:6px; max-height:11rem; overflow:auto}
+.fantik-epic-choices summary {cursor:pointer}
+.fantik-epic-choices small {font-size:.94em; opacity:.88}

@@ -2,15 +2,38 @@
 
 A standalone automation framework for the dnd5e system in Foundry VTT.
 
-Current supported platform: **Foundry VTT 14 / dnd5e 6.x**. Reload all player and GM clients after updating to 0.5.0.
+**Foundry VTT 14 / dnd5e 6.x · Fantik’s Automations 0.10.0**. Reload all player and GM clients after updating.
+
+## Спільний API макросів
+
+[Довідник API](MACRO-API.md) · [Перевірка п’яти заклять](https://github.com/funteaqueue/funtomations/blob/main/MACRO-API-AUDIT.md) · [Завантажити модуль](https://github.com/funteaqueue/funtomations/raw/refs/heads/main/fantik-automations.zip)
+
+Для незалежних атак дивись [Scorching Ray](macros/scorching-ray-api.js). Якщо результат однієї атаки визначає наступний крок, дивись [Chromatic Orb](macros/chromatic-orb-api.js). У ній макрос керує стрибками й оновлює одну картку, а модуль допомагає з кидками та ресурсами.
+
+Один виклик кидає всі атаки й створює окрему картку для кожної цілі. Повторні атаки по тому самому токену потрапляють на одну картку. Працює без Midi-QOL, DAE, CAT і socketlib. Dice So Nice підтримується за наявності.
+
+```js
+const api = game.modules.get('fantik-automations').api;
+await api.attacks.sequence({
+    name: 'Scorching Ray', baseLevel: 2,
+    count: ({level}) => level + 1,
+    damage: '2d6', damageType: 'fire',
+    buttons: ['damage'],
+    diceStyle: {damage: {color: '#ff9f65', dsn: 'fire'}}
+});
+```
+
+Атаки й шкода показуються спільним залпом. На картці мультиатаки GM одразу бачить ✓ або × за КЗ, може змінити кожен результат і підтверджує застосування окремо для кожної цілі. Якщо Midi-QOL увімкнено, заміна **Use macros instead** перехоплює запуск атаки до розподілу за цілями в Midi. Звичайні атаки залишаються під керуванням Midi.
+
+У нових серіях типово доступна тільки шкода. Для обох кнопок передай `buttons: ['damage', 'healing']`, для картки без керування — `buttons: []`. Оформлення кубиків задають `diceStyle.attack` і `diceStyle.damage`. Передай `animate` і `renderCard` для власних ефектів і оформлення. Для власної механіки можна окремо використовувати `api.cast`, `api.targeting` і `api.dice.resolveBatch`.
 
 ## Створення макросів із ChatGPT
 
-[Навичка та готовий запит для гравців](skills/foundry-macros/README.md) · [Пряме посилання на SKILL.md](https://github.com/funteaqueue/funtomations/blob/main/skills/foundry-macros/SKILL.md)
+[Навичка та готовий запит для гравців](https://github.com/funteaqueue/funtomations/tree/main/skills/foundry-macros) · [Пряме посилання на SKILL.md](https://github.com/funteaqueue/funtomations/blob/main/skills/foundry-macros/SKILL.md) · [Завантажити ZIP навички](https://github.com/funteaqueue/funtomations/raw/refs/heads/main/skills/foundry-macros-community.zip)
 
-Навичка містить приклад Chromatic Orb v3.1, правила компактного інтерфейсу й довідку API модуля. Надішліть посилання на SKILL.md у чат разом з описом потрібного макроса.
+У навичці є автономна Chromatic Orb v3.5, два приклади на API Fantik, правила компактного інтерфейсу й довідка API модуля. Надішліть посилання на SKILL.md у чат разом з описом потрібного макроса.
 
-## Universal spell cards (API 4)
+## Universal spell cards (spellCards API 6)
 
 `game.modules.get('fantik-automations').api.spellCards` now supports any spell, feature, or item without requiring its Item document. Pass the save ability (`str`, `dex`, `con`, `int`, `wis`, or `cha`), DC, and target tokens. Each recorded target gets its own GM save button. Damage cards retain the live native **Apply Damage** tray, with typed rolls and target UUIDs. No HP changes happen on cast, render, or save; application remains an explicit GM action. Save-only, damage-only, multi-target and untargeted cards are supported. Existing Toll the Dead cards still work through a legacy adapter.
 
@@ -44,12 +67,6 @@ Verification: `node --test tests/spell-cards.test.cjs` covers API behavior, perm
 - **No midi-qol.** Triggers hook the dnd5e system's native chat cards. Vanilla dnd5e applies damage from the rolls stored on the damage card, so replacing those rolls changes exactly what targets take — nothing else about the system's behavior is altered.
 
 ## Included automations
-
-### Existing Serpent Tongue macro
-
-Module 0.4.1 adds `macros/serpent-tongue.js` / `.json`. Paste the JS into **Manage macros** on the assigned character's spell, or import the JSON as a Script macro. Requires an Attack activity; ambiguous casting/attack activities are chosen explicitly. First use consumes configured casting resources, stores the chosen spell level and a 60-second source effect, then publishes a themed snake card. **Укусити** or subsequent use opens a draggable click picker with **Без цілі**, advantage/disadvantage and a damage bonus. Repeated bites do not consume another spell slot. A separate bite activity can consume its configured per-bite resources; a single shared activity treats its non-action resource costs as initial casting costs.
-
-Attack rolls use the native activity API. Piercing damage follows the spell description, `(slot level - 2)d12`, with native critical settings; extra damage can be entered in the picker. All dice remain in the message and are displayed after Dice So Nice completes locally. The GM retains the native Apply Damage tray and an explicit **Отруїти** action for the recorded target. Poison uses the native condition factory, respects configured condition immunity, and expires with the original cast. Active-GM cleanup follows game time/combat and source-effect deletion, leaving unrelated poison effects intact. Targetless cards have no target-bound controls. Source state persists across reloads; old cards cannot reuse an expired cast. Range, line of sight and hit adjudication remain manual; snake animation is silent and local. `tests/serpent-tongue.test.cjs` and the development browser preview cover this workflow with mocked game APIs; multi-client live execution still needs verification.
 
 ### Use macros instead (Foundry 14 / dnd5e 6.x)
 
@@ -91,11 +108,28 @@ Each automation has an on/off toggle in **Module Settings** (world scope, GM con
 
 Vision 5e (as of 3.1.3) lets Devil's Sight see through magical darkness (darkness sources with priority < 100) but blocks Truesight against *all* darkness sources — contrary to RAW and to Vision 5e's own config hint. This module patches the Truesight detection mode to use the same priority-100 line-of-sight fallback as Devil's Sight. Toggle: **"Truesight sees through magical darkness"** in module settings (default on, requires reload).
 
-## Plutonium integration
+## Plutonium і critfail.art
 
-With Plutonium enabled, Fantik's Automations can import pasted 5e.tools links onto an actor sheet or into the world directory. Toggle: **"Plutonium: paste 5e.tools links to import"** in module settings (per-client, default on).
+Підтримуються Foundry 14, dnd5e 6 і Plutonium. Модуль 1d20 не потрібен. Якщо він увімкнений, обробку 5e.tools залишено йому.
 
-When **1d20-ua-plutonium** is active, Fantik's Automations does not register its paste handler, so only that module handles imports. This also applies if paste import is turned off in that module's settings. With **1d20-ua-plutonium** disabled or absent, Fantik's own paste handler is available again after reload. Items translated by **1d20-ua-plutonium** keep their English name in `flags.1d20-ua-plutonium.nameEn`, and legacy built-in automation matching checks that flag as well as the item name. The public macro catalogue uses the stricter current-name dictionary matching described below.
+1. Увімкніть Fantik’s Automations і Plutonium. Після оновлення перезапустіть сервер Foundry й оновіть вкладки гравців.
+2. У вікні імпорту Plutonium поруч із пошуком натисніть **UA** або **EN**. Той самий вибір є у налаштуванні **Plutonium · Мова перегляду / Preview language**. Вибір зберігається для кожного гравця. У підтримуваних списках можна шукати за обома назвами й перемикати мову без втрати вибору. Модуль завантажує словники з critfail.art за потреби. Для записів без перекладу залишається оригінал. Перемикач також змінює мову майстра імпорту, таблиць, фільтрів та обчислюваних підписів. Оригінальні назви й скорочення джерел збережені. Тексти зі сторонніх джерел без відповідника залишаються оригінальною мовою.
+
+   У Charactermancer перемикач **UA / EN** розміщено в заголовку. Він використовує той самий вибір мови й оновлює назви та доступні описи на активній вкладці. У списках класу, підкласу, передісторії, виду й рис можна вводити назву обома мовами. Вибрані параметри та дані для Finalize зберігаються. Словник інтерфейсу завантажується з модуля при першому відкритті вікна. На вкладках заклять і предметів спершу завантажуються назви. Описи завантажуються при перегляді чи імпорті пакетами до 128 КіБ. Імпорт монстра запитує лише потрібні пакети перекладів. Спільний кеш вміщує до 12 таких пакетів. Пошук у стандартних списках значень фільтрів враховує обидві мови. Фільтри застосовує Plutonium за його власними ідентифікаторами.
+
+   Для монстра Plutonium вибір **UA** зберігає доступні українські назви та описи в NPC після імпорту. Вибір **EN** залишає оригінал. У меню **⋮** картки NPC власник може вибрати **Перекласти українською (UA)** або **Повернути оригінал (EN)** замість «Перекласти все». Зміна зберігається в документі для всіх гравців з доступом до нього. Для незв’язаного токена вона стосується його власної копії NPC. Після першого перекладу обидва тексти доступні без повторного запиту на сайт. Редагування кожної мовної версії зберігаються окремо. Біографія, особисті нотатки, числові параметри й механіка дій залишаються в початковому вигляді.
+
+   Для інших записів перемикач перегляду після імпорту діє в картках Epic Legacy з мітками FantikEL, EpicLegacyCoreUK або EpicLegacyCore. Він не змінює збережений текст цих карток.
+
+   Параметр **Plutonium · переклад critfail.art** у режимі «Вимкнено» вимикає автоматичний переклад NPC. Для інших імпортів типовий режим охоплює лише посилання critfail.art. Якщо працює 1d20, залиште автоматичний запис перекладу тільки в одному модулі.
+3. Вставте Ctrl+V посилання на запис із critfail.art над листом персонажа або над бічною панеллю для імпорту у світ. Поля введення пропускаються. У полі Base Site URL можна залишити https://5e.tools/ і користуватися локальними даними Plutonium.
+4. Майстер вмикає **Увімкнути Epic Legacy** у налаштуваннях Fantik’s Automations. Модуль додає https://critfail.art/plutonium/uk/epic.json до списку додаткових файлів Plutonium. Виберіть **Epic Legacy · EL-UA** у потрібному розділі майстра імпорту. Якщо майстер уже відкритий, відкрийте його заново. Вводити Custom URL не потрібно. Вимкнення прибирає лише адресу, додану модулем, і залишає вручну підключені джерела та імпортовані записи. Завантажені дані можуть залишатися в кеші Plutonium до наступного входу.
+5. Та сама галочка піднімає межу рівнів світу до 30. Формула бонусу майстерності застосовується лише за наявності класу EL-UA. Після 20 базових рівнів вибирайте рівні престиж-класу від 1 до 10. У стандартному діалозі можуть залишатися порожні рядки 11–20. Для 22-го рівня з нуля позначте 1 і 2, для подальшого розвитку додавайте лише нові рівні. Прогресія розрахована на 20 базових рівнів та один престиж-клас. Досвід, передумови й вибір особливостей контролює майстер.
+6. У Charactermancer виберіть **5etools** та **Epic Legacy · EL-UA**. Блок Epic Legacy є на вкладках «Клас» і «Риси». Він рахує рівні самого престиж-класу. Володар 2 може мати одну епічну рису й одну інвокацію незалежно від розподілу рівнів звичайних класів. Якщо взяли підвищення характеристик замість риси, пропустіть вибір. Майстер перевіряє передумови.
+7. На новому рівні натискайте «Обрати». Вибір зберігається після успішного «Завершити». Зміна цільового рівня скидає заплановані варіанти. Для пропущеного вибору на наявному рівні натисніть **Додати на аркуш**. Ця кнопка імпортує одразу. Не потрібно набирати рівні повторно. Для Пакту фоліанта потрібен окремий запис дару, загальний опис «Епічний дар пакту» містить усі три варіанти.
+8. У Володаря з Пактом фоліанта на рівнях престиж-класу 1–4 є п’ять пактових чарунок 6-го кола, на 5–7 шість 7-го, на 8 шість 8-го, на 9–10 сім 8-го. Витрачені пактові чарунки відновлюються після короткого або тривалого відпочинку. Перевірте ручне перевизначення максимуму в dnd5e, якщо значення не збігається.
+9. «Кодекс жахіть» відкриває одну чарунку 1-го епічного кола і вибір двох заклять Володаря внизу вкладки «Закляття». Уже імпортовані закляття зараховуються. Вищі кодекси надають додаткові чарунки й закляття. В аркуші епічні кола йдуть після звичайних кіл. Для dnd5e базовий рівень заклять і чарунок технічно 9. Окремі методи накладання відокремлюють їх від звичайної магії.
+10. У стандартному діалозі першої дії епічного закляття за наявності відповідних чарунок можна позначити витрату чарунки. Інші дії не списують її повторно. Для посилення вищим епічним колом вимкніть витрату й відмітьте потрібну чарунку вручну на вкладці заклять. Епічні чарунки відновлює тривалий відпочинок. Старі кнопки витрати на особливостях замінено чарунками на аркуші. Вознесений відмічає створення іскри на «Божественній іскрі». Нестандартні ефекти, вибір заміни відомих заклять та інвокацій контролює майстер.
 
 ## Binding automations to items
 
@@ -227,7 +261,8 @@ Available after `ready` at `game.modules.get('fantik-automations').api`:
 - `sockets.registerSocketHandler(event, fn)` / `sockets.emitToOthers(event, ...args)` — peer-to-peer messaging, namespace your events (e.g. `'myAutomation.thing'`)
 - `utils` — `confirm(title, content)`, `secureRandomInt(max)`, `secureRandomPick(array)`
 - `spellCards.getWounded({targetUuid, actorUuid, sceneId, signal})` — cancellable GM-assisted wound-condition lookup for themed spell macros; returns a boolean, never HP.
-- `spellCards.createCard(options)` / `spellCards.buildCardData(options)` — generic themed save/damage cards; see API 4 above.
+- `spellCards.createCard(options)` / `spellCards.buildCardData(options)` — generic themed save/damage cards.
+- `cast`, `targeting`, `dice`, `attacks` — [shared macro API 1](MACRO-API.md) for individual rolls and volleys.
 - `spellCards.rollRecordedSave(message, {targetUuid, event, button})` — GM-only save for a recorded token using the card's ability and DC.
 
 ## Module layout
@@ -260,7 +295,7 @@ sheet's **⋮** menu. The shared library lives on the world Actor, including whe
 opened from an unlinked/synthetic token. Only owners of that Actor can manage it.
 
 - **Додати зображення**: name and path, with a native FilePicker to select or upload
-  an image into an existing permitted directory. Native Browse/Upload permissions
+  a still image or an animated WebM token into an existing permitted directory. Native Browse/Upload permissions
   apply; the module does not create directories or change filesystem permissions.
 - **Стандартний токен**: the current Actor prototype image is always first, cannot be edited/deleted in the gallery, and can be applied to the selected scene token.
 - **Керувати зображеннями** (sliders): rename, replace image, or delete a library entry (the file is retained).

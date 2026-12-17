@@ -7,7 +7,7 @@ import {MODULE_ID} from './constants.js';
  * @returns {string[]}
  */
 function matchableNames(item) {
-    return [item?.name, item?.flags?.['1d20-ua-plutonium']?.nameEn]
+    return [item?.name, item?.flags?.[MODULE_ID]?.critfail?.nameEn, item?.flags?.['1d20-ua-plutonium']?.nameEn]
         .filter(name => typeof name === 'string' && name)
         .map(name => name.toLowerCase());
 }
@@ -205,7 +205,7 @@ class AutomationRegistry {
     findForActor(actor) {
         if (!actor) return [];
         const boundIds = actor.getFlag?.(MODULE_ID, 'automations') ?? [];
-        const ownedNames = actor.items.flatMap(matchableNames);
+        const ownedNames = Array.from(actor.items).flatMap(matchableNames);
         return this.all().filter(automation => {
             if (!this.isEnabled(automation.id)) return false;
             if (boundIds.includes(automation.id)) return true;

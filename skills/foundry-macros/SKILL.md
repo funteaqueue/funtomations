@@ -1,6 +1,6 @@
 ---
 name: foundry-macros
-description: Create, improve, or troubleshoot Foundry VTT JavaScript macros, especially dnd5e spell macros with interactive targeting, readable roll cards, and Sequencer/JB2A animations. Use compact Ukrainian UI and the bundled Chromatic Orb design reference.
+description: Create, improve, or troubleshoot Foundry VTT JavaScript macros, especially dnd5e spell macros with interactive targeting, readable roll cards, and Sequencer/JB2A animations. Build standalone macros or use the Fantik API for volleys, conditional attacks and GM cards without requiring Midi-QOL.
 ---
 
 # Foundry macros
@@ -16,7 +16,9 @@ Direct source links for web readers:
 - [UI and interaction](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/references/ui-design.md)
 - [Module API and limitations](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/references/fantik-automations.md)
 - [Example selection](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/references/examples.md)
-- [Chromatic Orb v3.5 source](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/assets/chromatic-orb.js)
+- [Scorching Ray with Fantik](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/assets/scorching-ray-api.js)
+- [Chromatic Orb with Fantik](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/assets/chromatic-orb-api.js)
+- [Standalone Chromatic Orb v3.5](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/assets/chromatic-orb.js)
 - [Implementation details](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/references/implementation.md)
 - [Dice So Nice lifecycle](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/references/dice-lifecycle.md)
 - [Performance and subagent audit](https://raw.githubusercontent.com/funteaqueue/funtomations/main/skills/foundry-macros/references/performance-and-audit.md)
@@ -24,8 +26,15 @@ Direct source links for web readers:
 ## Module and examples
 
 Optional companion: [Fantik’s Automations](https://github.com/funteaqueue/funtomations).
-Read its [README](https://github.com/funteaqueue/funtomations/blob/main/README.md) for installation and player features, and [references/fantik-automations.md](references/fantik-automations.md) for the versioned macro API. Module version and API version are different numbers: this package documents module 0.8.4 / spellCards API 5.
+Read its [README](https://github.com/funteaqueue/funtomations/blob/main/README.md) for installation and player features, and [references/fantik-automations.md](references/fantik-automations.md) for the versioned macro API. Module 0.10.0 provides spellCards API 6 and cast, targeting, dice and attacks API 1. Check for these helpers before writing a new picker or dice workflow. They work without Midi-QOL.
 Read [references/examples.md](references/examples.md) to choose a suitable example and understand which parts are current or historical. Do not treat every bundled macro as a fully compliant template.
+
+### Choose the execution path
+
+- For independent attacks with one damage type, start from [Scorching Ray](assets/scorching-ray-api.js). Let `attacks.sequence` handle targeting, costs, dice and one card per target. Configure `buttons`, `diceStyle`, `animate` and `renderCard` only when needed.
+- For a jump, reroll decision or moving origin, follow [Chromatic Orb with Fantik](assets/chromatic-orb-api.js). Resolve the caster once, charge once, and roll only the current step. Keep the continuation rule, range and history in the macro. For saves or damage without attacks, see [generic cards](references/fantik-automations.md).
+- If the macro must roll without Fantik, use [standalone Chromatic Orb](assets/chromatic-orb.js) for the relevant helpers. The two API examples offer a card-only fallback when Fantik is missing. State this dependency when sharing them.
+- Keep Midi-QOL optional. With **Use macros instead**, avoid a second execution through Midi On Use. Test one spend, one set of rolls and one publication per intended card.
 
 ## Default design and interaction
 
@@ -75,7 +84,7 @@ The bundled example targets Foundry 14 / dnd5e 6.0.3. Its APIs and HTML sanitiza
 - **Preserve every actually rolled die and make its result inspectable.** Show compact totals in the card; put the complete formula, individual die results, struck-through discarded results, and final total in the hover tooltip. Do not duplicate these as permanent rows below the totals. Example: `1d20(<s>5</s> | 14) + 2 + 5 = 21`; damage: `3d8(2 | 3 | 4) = 9`. Retain critical, bonus, rerolled, and exploded dice too. Use actual evaluated Rolls, not reconstructed totals or rerolls. See [ui-design.md](references/ui-design.md) for safe tooltip markup and native-tray roll storage. Do not filter discarded dice out of 3D throws. Respect private/blind visibility.
 - In chat, show the target and **attack total beside damage in one compact row**, with dice icons instead of repeated attack/damage/healing labels. Use the actual damage die icon where practical; mixed dice need an unambiguous generic icon. Keep target rows stacked rather than making a wide table. Aim for a 250–270 px chat column, allowing long names without squeezing labels into single letters.
 - Strike through dropped dice. For attack rolls, natural **20 / critical success is green**, **1 / critical failure is red**; honor applicable custom critical rules. Color the attack total using only the retained attack d20. A dropped 20 is not a critical hit and must not double damage. Damage totals may use the damage-type accent; never color them as a critical merely because a die rolled its maximum. Do not apply attack critical rules to checks or saves without a system rule.
-- Default to manual adjudication: do not infer hit/miss from AC or show hit/miss badges. For damage against recorded targets, provide the GM a native **Apply Damage** workflow where available; HP changes happen only on explicit application, never automatically on cast, render, or save. Preserve native damage types, resistance/immunity handling, and save multipliers. Roll damage for each attack. State actual limits briefly in delivery notes rather than filling the card with technical disclaimers.
+- Keep the GM in control. For Fantik multiattacks, retain GM-only ✓/× suggestions and manual changes. Standalone cards should avoid reading hidden AC or exposing hit status to players. For damage against recorded targets, provide the GM a native **Apply Damage** workflow where available; HP changes happen only on explicit application, never automatically on cast, render, or save. Preserve native damage types, resistance/immunity handling, and save multipliers. Roll damage for each attack. State actual limits briefly in delivery notes rather than filling the card with technical disclaimers.
 - **Use a compact, readable interface that does not break immersion, with artwork and colors appropriate to the macro. The reference screenshots do not prescribe a palette or gold accents.** Follow [ui-design.md](references/ui-design.md). Chromatic Orb uses a multicolored faceted sphere in the card even when its scene effects use one elemental color; do not put that sphere or the historical Eldritch cat on every spell. Use **SVG → encoded image source → `<img>`** for code-native artwork and verify the target sanitizer.
 - **Do not add sound to macros unless the user explicitly requests audio.** A spell's description mentioning a bell, thunder, music, or another sound is not an audio request. Use silent visual animations; do not synthesize audio, embed sound assets, or broadcast playback by default.
 - Do not assume enemy HP is available to a player's client because a token or its actor exists. For HP-dependent mechanics, use an explicit state choice or an authorized GM-side workflow that returns only the required condition. Do not expose exact hidden HP in chat or socket responses. Automatic local HP inspection should be limited to actors the user may observe.
@@ -84,7 +93,7 @@ The bundled example targets Foundry 14 / dnd5e 6.0.3. Its APIs and HTML sanitiza
 
 Use the optional API from `game.modules.get('fantik-automations')?.api` when the module is active and the needed capability exists. Read [references/fantik-automations.md](references/fantik-automations.md) for the verified API surface, native dnd5e 6 damage-card shape, GM controls, and known limitations. Recheck local module code before depending on a capability; the reference is a versioned snapshot, and older installations may lack newer helpers. API 4 and later provide generic `spellCards.createCard`, `buildCardData`, and `rollRecordedSave`: pass the ability, DC, recorded targets, and evaluated damage rolls rather than writing a spell-specific GM button.
 
-Prefer the existing standard Apply picker over new custom damage/healing buttons or a module update solely for UI. For targeted damage, retain the exact target token/actor UUIDs and actual evaluated damage rolls so the GM can apply damage to those enemies without the player needing enemy ownership or hidden HP. Prefer native dnd5e damage controls, integrated into the themed card by supported module hooks or provided in a separate native damage card. A player-side macro's click handler alone does not install a working GM-side handler. Do not invent a generic module `applyDamage` method or reuse another spell's metadata to force rendering. Without the module or GM, casting and rolling still work; omit unavailable helper controls and keep native/manual application available. Untargeted casts have no enemy-specific controls.
+For generic damage cards, prefer the native Apply picker. For attack series use the module’s GM controls. For targeted damage, retain the exact target token/actor UUIDs and actual evaluated damage rolls so the GM can apply damage to those enemies without the player needing enemy ownership or hidden HP. Prefer native dnd5e damage controls, integrated into the themed card by supported module hooks or provided in a separate native damage card. A player-side macro's click handler alone does not install a working GM-side handler. Do not invent a generic module `applyDamage` method or reuse another spell's metadata to force rendering. Without a GM, keep casting available. Without Fantik, use the fallback appropriate to the chosen execution path. Untargeted casts have no enemy-specific controls.
 
 ## Reuse the right parts
 

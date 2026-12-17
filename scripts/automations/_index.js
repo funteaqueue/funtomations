@@ -13,6 +13,7 @@ import {bladesong} from './bladesong/bladesong.js';
 import {trueStrike} from './true-strike/trueStrike.js';
 import {bladeWard} from './blade-ward/bladeWard.js';
 import {boomingBlade} from './booming-blade/boomingBlade.js';
+import {hotStreak} from './hot-streak/hotStreak.js';
 
 // Every automation shipped with the module. Add new ones here.
 export const allAutomations = [
@@ -21,5 +22,6 @@ export const allAutomations = [
     bladesong,
     trueStrike,
     bladeWard,
-    boomingBlade
+    boomingBlade,
+    hotStreak
 ];

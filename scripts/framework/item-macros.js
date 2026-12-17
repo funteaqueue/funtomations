@@ -4,7 +4,7 @@ import {ownPublicAutomation, publishItemAutomation} from './public-automations.j
 const FLAG = 'useMacroInstead';
 const running = new Set();
 const editors = new Map();
-const WRAPPED = Symbol.for('fantik-automations.item-macro-use');
+const wrappedUses = new WeakSet();
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g,
     c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 
@@ -142,17 +142,36 @@ export function interceptItemMacroActivity(activity, usage = {}) {
     return false;
 }
 
-/** Item.use has no cancellable pre-use hook in 5.3.3/6.x. Wrap only that entry point. */
-export function installItemMacroUseWrapper() {
-    const prototype = CONFIG.Item.documentClass.prototype;
-    const original = prototype.use;
-    if (typeof original !== 'function' || original[WRAPPED]) return;
-    function use(...args) {
-        if (!replacesUse(this)) return original.apply(this, args);
-        return executeItemMacro(this, {event:args[0]?.event});
+function wrapUse(prototype, path, activity, wrapper) {
+    const original = prototype?.use;
+    if (typeof original !== 'function' || wrappedUses.has(prototype)) return;
+    function use(next, ...args) {
+        const item = activity ? this.item : this;
+        if (!replacesUse(item)) return next(...args);
+        return executeItemMacro(item, {activity:activity ? this : null, event:args[0]?.event});
     }
-    Object.defineProperty(use, WRAPPED, {value:true});
-    prototype.use = use;
+    if (wrapper?.register) {
+        try { wrapper.register(MODULE_ID, path, use, 'MIXED'); }
+        catch (error) {
+            // Keep the native preUseActivity hook and let the rest of the module initialize.
+            console.warn(MODULE_ID + ' | Не вдалося підключити заміну макросом', path, error);
+            return;
+        }
+    } else prototype.use = function(...args) { return use.call(this, original.bind(this), ...args); };
+    wrappedUses.add(prototype);
+}
+
+export function installItemMacroUseWrapper() {
+    const midi = game.modules?.get('midi-qol')?.active;
+    const wrapper = midi && globalThis.libWrapper;
+    wrapUse(CONFIG.Item.documentClass.prototype, 'CONFIG.Item.documentClass.prototype.use', false, wrapper);
+    if (!midi) return;
+    // Midi may dispatch AttackActivity.use directly and split by target before dnd5e.preUseActivity.
+    // Cover both registration modes. Only items explicitly set to replace use skip that path.
+    for (const type of ['attack','midiAttack']) {
+        const cls = CONFIG.DND5E?.activityTypes?.[type]?.documentClass;
+        wrapUse(cls?.prototype, `CONFIG.DND5E.activityTypes.${type}.documentClass.prototype.use`, true, wrapper);
+    }
 }
 
 export function initItemMacros() {

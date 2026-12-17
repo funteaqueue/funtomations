@@ -39,6 +39,14 @@ import {MODULE_ID} from './constants.js';
 /** The one picker that may be active at a time; a new pick supersedes it. */
 let activePicker = null;
 
+/** Only one picker may intercept canvas clicks at a time. */
+export function claimPicker(finish) {
+    activePicker?.finish('superseded');
+    const picker = {finish};
+    activePicker = picker;
+    return () => { if (activePicker === picker) activePicker = null; };
+}
+
 /** Activity uuids whose next preRollAttackV2 must pass through (resumed rolls). */
 const resumedActivities = new Set();
 
@@ -493,7 +501,7 @@ function activateCrosshairCursor() {
  * @param {PointerEvent} event
  * @returns {Token|null}
  */
-function tokenAtClient(event) {
+export function tokenAtClient(event) {
     const point = typeof canvas.canvasCoordinatesFromClient === 'function'
         ? canvas.canvasCoordinatesFromClient({x: event.clientX, y: event.clientY})
         : canvas.mousePosition;

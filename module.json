@@ -2,7 +2,7 @@
     "id": "fantik-automations",
     "title": "Fantik's Automations",
     "description": "A standalone automation framework for dnd5e 6 / Foundry 14. Universal spell cards, shared attack chains, GM-only hit hints, typed damage/healing controls and optional GM-assisted wound checks. No socketlib or midi-qol.",
-    "version": "0.8.4",
+    "version": "0.10.0",
     "authors": [
         {
             "name": "Fantik"
@@ -29,6 +29,7 @@
     "styles": [
         "styles/casino.css",
         "styles/automations.css",
+        "styles/macro-queue.css",
         "styles/party-maps.css"
     ],
     "languages": [

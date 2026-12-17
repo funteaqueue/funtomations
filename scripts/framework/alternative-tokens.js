@@ -3,6 +3,13 @@ import {MODULE_ID} from './constants.js';
 const FLAG = 'alternativeTokens';
 const {ApplicationV2, HandlebarsApplicationMixin} = foundry.applications.api;
 const queues = new Map();
+
+function isVideoSource(src) {
+    const path = src?.trim().split(/[?#]/, 1)[0];
+    const extension = path?.match(/\.([^./]+)$/)?.[1].toLowerCase();
+    return !!extension && Object.hasOwn(CONST.VIDEO_FILE_EXTENSIONS, extension);
+}
+
 export function libraryActor(actor) {
     return actor?.isToken ? game.actors.get(actor.token?.actorId) : actor;
 }
@@ -37,7 +44,7 @@ export async function saveTokenImage(actor, {id, name, src}) {
     if(id===STANDARD_IMAGE_ID)throw new Error('Стандартний токен змінюється в налаштуваннях актора.');
     name = String(name ?? '').trim(); src = String(src ?? '').trim();
     if (!name || name.length > 80) throw new Error('Назва: від 1 до 80 символів.');
-    if (!src || /^(?:javascript|data|vbscript):/i.test(src)) throw new Error('Оберіть файл зображення.');
+    if (!src || /^(?:javascript|data|vbscript):/i.test(src)) throw new Error('Оберіть зображення або відео.');
     await mutate(actor, images => {
         const existing = images.find(i => i.id === id);
         if (id && !existing) throw new Error('Це зображення вже видалено.');
@@ -111,9 +118,11 @@ export class AlternativeTokensApp extends HandlebarsApplicationMixin(Application
         if (this.sceneId!==canvas.scene?.id) {this.tokenId='';this.sceneId=canvas.scene?.id;}
         if (!tokens.some(t=>t.id===this.tokenId)) this.tokenId=tokens.length===1?tokens[0].id:'';
         const token=tokens.find(t=>t.id===this.tokenId);
+        const currentSrc = token?.texture.src;
+        const editor = this.editor && {...this.editor, video: isVideoSource(this.editor.src)};
         return {tokens:tokens.map(t=>({id:t.id,name:t.name,selected:t.id===this.tokenId})),
-            multiple:tokens.length>1,hasToken:!!token,currentSrc:token?.texture.src,manage:this.manage,editor:this.editor,quickUpload:quickUploadAvailable(),
-            images:galleryImages(this.actor).map(i=>({...i,active:i.src===token?.texture.src})),busy:this.busy};
+            multiple:tokens.length>1,hasToken:!!token,currentSrc,currentVideo:isVideoSource(currentSrc),manage:this.manage,editor,quickUpload:quickUploadAvailable(),
+            images:galleryImages(this.actor).map(i=>({...i,active:i.src===currentSrc,video:isVideoSource(i.src)})),busy:this.busy};
     }
     token() {return canvas.scene?.id===this.sceneId ? canvas.scene.tokens.get(this.tokenId) : null;}
     async run(fn) {
@@ -143,7 +152,7 @@ export class AlternativeTokensApp extends HandlebarsApplicationMixin(Application
             this.editor.name=root.querySelector('[name="imageName"]').value;
             this.editor.src=root.querySelector('[name="imageSrc"]').value;
             const draft=this.editor;
-            new foundry.applications.apps.FilePicker.implementation({type:'image',current:draft.src,
+            new foundry.applications.apps.FilePicker.implementation({type:'imagevideo',current:draft.src,
                 callback:path=>{if(this.editor===draft && this.rendered){draft.src=path;this.render();}}}).render({force:true});
         });
         on('[data-save]','click',()=>this.run(async()=>{

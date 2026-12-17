@@ -524,9 +524,17 @@ function orbUnits() {
 }
 // Chromatic Orb: 90 ft (27 m) initial range, 30 ft (9 m) leap range.
 function orbRange() { return (orbUnits().metric?9:30)*(orbState.index?1:3); }
+function orbNearestCell(token,other) {
+  const g=Number(canvas.grid.size||100),c=token.center??token;
+  if (!Number.isFinite(token.w) || !Number.isFinite(token.h) || (token.w<=g && token.h<=g)) return c;
+  const o=other?.center??other??c,hw=g/2;
+  const x=token.w>g ? Math.max(token.x+hw,Math.min(o.x,token.x+token.w-hw)) : c.x;
+  const y=token.h>g ? Math.max(token.y+hw,Math.min(o.y,token.y+token.h-hw)) : c.y;
+  return {x,y};
+}
 function orbDistance(a,b) {
   if (!a || !b || !orbSceneReady()) return null;
-  try { return canvas.grid.measurePath([a.center,b.center]).distance; } catch { return null; }
+  try { return canvas.grid.measurePath([orbNearestCell(a,b),orbNearestCell(b,a)]).distance; } catch { return null; }
 }
 function orbTargetStatus(t) {
   const committing=arguments[1]?.committing;
@@ -694,7 +702,7 @@ function orbCreateVisual() {
   if(!orbSceneReady()||!canvas.clientCoordinatesFromCanvas)return null;
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
   svg.setAttribute('aria-hidden','true');svg.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;z-index:79;pointer-events:none;overflow:hidden;';
-  svg.innerHTML='<g data-range><circle data-range-shadow fill="none" stroke="#111820" stroke-opacity=".8" stroke-width="6"/><circle data-range-tint fill="#b6a3ff" fill-opacity=".075" stroke="#b6a3ff" stroke-opacity=".95" stroke-width="2.5"/><text text-anchor="middle" fill="#f5f1e9" stroke="#111820" stroke-width="5" stroke-linejoin="round" paint-order="stroke" font-family="sans-serif" font-size="12" font-weight="600"></text></g><g data-markers></g><path data-route fill="none" stroke="#d8c899" stroke-opacity=".65" stroke-width="1.5"/><path data-hover fill="none" stroke="#e7dfcd" stroke-opacity=".6" stroke-dasharray="3 6"/>';
+  svg.innerHTML='<g data-range><path data-range-shadow fill="none" stroke="#111820" stroke-opacity=".8" stroke-width="6" stroke-linejoin="round"/><path data-range-tint fill="#b6a3ff" fill-opacity=".075" stroke="#b6a3ff" stroke-opacity=".95" stroke-width="2.5" stroke-linejoin="round"/><text text-anchor="middle" fill="#f5f1e9" stroke="#111820" stroke-width="5" stroke-linejoin="round" paint-order="stroke" font-family="sans-serif" font-size="12" font-weight="600"></text></g><g data-markers></g><path data-route fill="none" stroke="#d8c899" stroke-opacity=".65" stroke-width="1.5"/><path data-hover fill="none" stroke="#e7dfcd" stroke-opacity=".6" stroke-dasharray="3 6"/>';
   document.body.append(svg);
   const rangeEl=svg.querySelector('[data-range]'),rangeShadow=svg.querySelector('[data-range-shadow]'),rangeTint=svg.querySelector('[data-range-tint]'),rangeText=rangeEl.querySelector('text');
   const markersEl=svg.querySelector('[data-markers]'),routeEl=svg.querySelector('[data-route]'),hoverEl=svg.querySelector('[data-hover]');
@@ -736,13 +744,44 @@ function orbCreateVisual() {
     rangeEl.style.display=planning&&origin?'':'none';
     if(planning&&origin){
       const p=point(origin),limit=orbState.queue.length?(orbUnits().metric?9:30):orbRange();
-      const radius=limit/Number(canvas.scene.grid.distance||5)*Number(canvas.grid.size||100);
-      const edge=point({x:origin.center.x+radius,y:origin.center.y}),r=Math.round(Math.abs(edge.x-p.x));
-      setAttr(rangeEl,'transform',`translate(${Math.round(p.x)} ${Math.round(p.y)})`);
-      setAttr(rangeShadow,'r',r);setAttr(rangeTint,'r',r);
+      const gDist=Number(canvas.scene.grid.distance||5),gSize=Number(canvas.grid.size||100);
+      const halfUnits=Math.max(Number(origin.w)||gSize,Number(origin.h)||gSize)/2/gSize*gDist;
+      let pathD='',labelX=Math.round(p.x),labelY=Math.round(p.y)-12;
+      const poly=typeof canvas.grid?.getCircle==='function'?canvas.grid.getCircle(origin.center,limit+halfUnits):null;
+      if(Array.isArray(poly)&&poly.length>=3){
+        const pts=[];
+        if(typeof poly[0]==='number'){for(let i=0;i+1<poly.length;i+=2)pts.push(point({x:poly[i],y:poly[i+1]}));}
+        else{for(const pt of poly)pts.push(point(pt));}
+        let minY=Infinity;
+        for(const pt of pts)if(pt.y<minY)minY=pt.y;
+        const cellPx=Math.abs(point({x:origin.center.x+gSize,y:origin.center.y}).x-p.x);
+        const cr=pts.length<=16?Math.max(4,Math.min(22,cellPx*.35)):0;
+        if(cr>0){
+          const n=pts.length,segs=[];
+          for(let i=0;i<n;i++){
+            const prev=pts[(i+n-1)%n],cur=pts[i],next=pts[(i+1)%n];
+            const d1=Math.hypot(cur.x-prev.x,cur.y-prev.y)||1,d2=Math.hypot(next.x-cur.x,next.y-cur.y)||1;
+            const r=Math.min(cr,d1*.25,d2*.25);
+            const x1=Math.round(cur.x-(cur.x-prev.x)*r/d1),y1=Math.round(cur.y-(cur.y-prev.y)*r/d1);
+            const x2=Math.round(cur.x+(next.x-cur.x)*r/d2),y2=Math.round(cur.y+(next.y-cur.y)*r/d2);
+            segs.push(`${i?'L':'M'}${x1} ${y1} Q${Math.round(cur.x)} ${Math.round(cur.y)} ${x2} ${y2}`);
+          }
+          pathD=segs.join(' ')+' Z';
+        }else{
+          pathD=pts.map((pt,i)=>`${i?'L':'M'}${Math.round(pt.x)} ${Math.round(pt.y)}`).join(' ')+' Z';
+        }
+        labelY=Math.round(minY)-12;
+      }else{
+        const radius=(limit+halfUnits)/gDist*gSize;
+        const edge=point({x:origin.center.x+radius,y:origin.center.y}),r=Math.round(Math.abs(edge.x-p.x));
+        const cx=Math.round(p.x),cy=Math.round(p.y);
+        pathD=`M${cx-r} ${cy}a${r} ${r} 0 1 0 ${r*2} 0a${r} ${r} 0 1 0 ${-r*2} 0`;
+        labelY=cy-r-12;
+      }
+      setAttr(rangeShadow,'d',pathD);setAttr(rangeTint,'d',pathD);
       const col=orbTypes[orbState.type].color;
       setAttr(rangeTint,'fill',col);setAttr(rangeTint,'stroke',col);
-      setAttr(rangeText,'y',-r-12);
+      setAttr(rangeText,'x',labelX);setAttr(rangeText,'y',labelY);
       const txt=`${limit} ${orbUnits().units}`;if(rangeText.textContent!==txt)rangeText.textContent=txt;
     }
     // Build markers only for live queued targets + current hover (no full-scene token loop or measurePath in draw!).

@@ -1,3 +1,4 @@
+import {critfail} from '../critfail/import.js';
 import {MODULE_ID} from './constants.js';
 
 /**
@@ -18,6 +19,11 @@ const SETTING_ID = 'plutonium-paste-import';
 // isAcceptActor mirrors Plutonium's own importer metadata: whether the entity
 // can be imported onto an actor rather than into the world directory.
 const PAGES = {
+    'classes.html': {label: 'class', isAcceptActor: true},
+    'races.html': {label: 'race', isAcceptActor: true},
+    'backgrounds.html': {label: 'background', isAcceptActor: true},
+    'rewards.html': {label: 'reward', isAcceptActor: true},
+    'charcreationoptions.html': {label: 'option', isAcceptActor: true},
     'spells.html': {label: 'spell', isAcceptActor: true},
     'items.html': {label: 'item', isAcceptActor: true},
     'feats.html': {label: 'feat', isAcceptActor: true},
@@ -25,12 +31,12 @@ const PAGES = {
     'bestiary.html': {label: 'creature', isAcceptActor: false}
 };
 
-const URL_PATTERN = /https?:\/\/(?:www\.)?5e\.tools\/([a-z][\w-]*\.html)#([^\s"'<>]+)/gi;
+const URL_PATTERN = /https?:\/\/(?:www\.)?(5e\.tools|critfail\.art)\/([a-z][\w-]*\.html)#([^\s"'<>]+)/gi;
 
 export function registerPlutoniumPasteSetting() {
     game.settings.register(MODULE_ID, SETTING_ID, {
-        name: 'Plutonium: paste 5e.tools links to import',
-        hint: 'Paste a 5e.tools link (Ctrl+V) over an actor sheet or the sidebar to import it via Plutonium. Requires the Plutonium module. Automatically disabled while 1d20-ua-plutonium is active.',
+        name: 'Plutonium · вставлення посилань 5e.tools і critfail.art',
+        hint: 'Ctrl+V над листом персонажа імпортує на персонажа. З активним 1d20 цей обробник приймає лише critfail.art.',
         scope: 'client',
         config: true,
         type: Boolean,
@@ -39,8 +45,6 @@ export function registerPlutoniumPasteSetting() {
 }
 
 export function initPlutoniumPaste() {
-    // The translation module owns paste imports when enabled, avoiding duplicates.
-    if (game.modules.get('1d20-ua-plutonium')?.active) return;
     if (!game.modules.get('plutonium')?.active) return;
 
     document.addEventListener('paste', event => {
@@ -60,8 +64,9 @@ async function handlePaste(event) {
 
     const text = event.clipboardData?.getData('text/plain') ?? '';
     const links = [...text.matchAll(URL_PATTERN)]
-        .map(([, page, fragment]) => ({page: page.toLowerCase(), fragment}))
-        .filter(link => PAGES[link.page]);
+        .map(([, host, page, fragment]) => ({local:host.toLowerCase()==='critfail.art',page: page.toLowerCase(), fragment}))
+        .filter(link => link.local ? critfail.mode()!=='off' : !game.modules.get('1d20-ua-plutonium')?.active)
+        .filter(link => PAGES[link.page] && (link.local || !['classes.html','races.html','rewards.html','backgrounds.html','charcreationoptions.html'].includes(link.page)));
     if (!links.length) return;
 
     const api = getPlutoniumApi();
@@ -127,7 +132,7 @@ function safeDecodeUri(text) {
     }
 }
 
-async function importLink(api, {page, fragment}, actor) {
+async function importLink(api, {page, fragment, local}, actor) {
     const {label, isAcceptActor} = PAGES[page];
     // A 5e.tools fragment is "<hash>[,<subhash>...]"; the hash is "<name>_<source>",
     // URI-encoded. pCacheAndGetHash derives the source from the hash itself.
@@ -136,7 +141,7 @@ async function importLink(api, {page, fragment}, actor) {
     const targetActor = isAcceptActor ? actor : null;
 
     try {
-        const entity = await DataLoader.pCacheAndGetHash(page, hash);
+        const entity = local ? await critfail.resolveLink(page,hash,fragment) : await DataLoader.pCacheAndGetHash(page, hash);
         if (!entity) {
             ui.notifications.warn(`Could not find ${label} "${safeDecodeUri(hash)}". Homebrew sources may need to be loaded in Plutonium first.`);
             return;
@@ -149,7 +154,13 @@ async function importLink(api, {page, fragment}, actor) {
         }
 
         const importOpts = new api.importer.ImportOpts({actor: targetActor});
-        const summary = await importer.pImportEntry(entity, importOpts);
+        const summary = await critfail.importEntry(importer,entity,importOpts,local);
+        if (local && critfail.mode()==='links') {
+            for (const result of summary?.imported??[]) {
+                const doc=result.embeddedDocument??result.document;
+                if (doc?.update) await critfail.apply(doc);
+            }
+        }
         if (summary?.doNotification) summary.doNotification();
         else ui.notifications.info(`Imported ${label} "${entity.name ?? displayName}"${targetActor ? ` to "${targetActor.name}"` : ''}.`);
     } catch (error) {
